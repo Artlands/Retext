@@ -42,8 +42,8 @@ Model lists are scoped to the endpoint and API key. Use the refresh button to re
    - If the original selection can no longer be verified, the panel stays open so you can copy the result safely.
 4. Press `⌥⇧X` or choose **Explain Selection…** from the menu bar icon to explain selected text without replacing it.
 
-### VS Code
-Select text in the editor, press `⌥⇧R`, review the result, then choose **Replace** or press `⌘Return`. VS Code uses verified clipboard paste rather than direct Accessibility text writes. Keep the original text selected until you replace it; if the selection changes, use **Copy** or select the text again and retry.
+### Outlook and VS Code
+Select text in the message body or editor, press `⌥⇧R`, review the result, then choose **Replace** or press `⌘Return`. Outlook and VS Code use verified clipboard paste rather than direct Accessibility text writes. InplaceAI waits for the source editor to regain focus before replacing the selection. Keep the original text selected until you replace it; if the selection changes, use **Copy** or select the text again and retry.
 
 ### Right-click / Services
 After launching the bundled app once, macOS exposes **Fix Grammar with InplaceAI** and **Explain with InplaceAI** in the Services menu for selected text. In many apps this appears under right-click ▸ **Services**; Fix Grammar returns replacement text directly to the source app, while Explain opens a read-only popup.

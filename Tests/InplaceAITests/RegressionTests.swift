@@ -3,6 +3,26 @@ import XCTest
 @testable import InplaceAI
 
 final class ReplacementSafetyTests: XCTestCase {
+    func testOutlookUsesVerifiedPasteWithAndWithoutAnAccessibleRange() {
+        for range in [CFRange(location: 24, length: 30), nil] {
+            let selection = TextSelection(
+                text: "She go to the office yesterday.", frame: nil, element: nil,
+                selectedRange: range, sourceBundleIdentifier: "com.microsoft.Outlook"
+            )
+            XCTAssertTrue(TextSelection.prefersClipboardSelection(selection.sourceBundleIdentifier))
+            XCTAssertTrue(selection.requiresVerifiedPasteReplacement)
+        }
+    }
+
+    func testNativeEditorsStillUseDirectReplacementWhenRangeIsAvailable() {
+        let selection = TextSelection(
+            text: "original", frame: nil, element: nil,
+            selectedRange: CFRange(location: 0, length: 8),
+            sourceBundleIdentifier: "com.apple.TextEdit"
+        )
+        XCTAssertFalse(selection.requiresVerifiedPasteReplacement)
+    }
+
     func testVSCodeUsesVerifiedPasteEvenWithAnAccessibleRange() {
         let selection = TextSelection(
             text: "She go to the office.", frame: nil, element: nil,
@@ -33,6 +53,70 @@ final class ReplacementSafetyTests: XCTestCase {
         for range in [CFRange(location: -1, length: 4), CFRange(location: Int.max, length: Int.max)] {
             XCTAssertNil(ReplacementSafety.range(range, in: "new text", originalText: "old"))
         }
+    }
+}
+
+@MainActor
+final class ReplacementFocusTests: XCTestCase {
+    func testWaitsForActivationBeforeRequestingFieldFocus() {
+        var ticks = 0
+        var focusRequests = 0
+        var activated = false
+        let restored = ReplacementFocus.restore(
+            activate: { activated = true },
+            isApplicationActive: { ticks >= 2 },
+            isElementFocused: { focusRequests == 1 && ticks >= 4 },
+            focusElement: {
+                XCTAssertTrue(activated)
+                XCTAssertGreaterThanOrEqual(ticks, 2)
+                focusRequests += 1
+            },
+            waitForNextAttempt: { ticks += 1 }
+        )
+        XCTAssertTrue(restored)
+        XCTAssertEqual(ticks, 4)
+        XCTAssertEqual(focusRequests, 1)
+    }
+
+    func testPreservesFocusWhenEditorRegainsItDuringActivation() {
+        var ticks = 0
+        let restored = ReplacementFocus.restore(
+            activate: {},
+            isApplicationActive: { ticks >= 2 },
+            isElementFocused: { ticks >= 2 },
+            focusElement: { XCTFail("Do not disturb the web editor's restored selection") },
+            waitForNextAttempt: { ticks += 1 }
+        )
+        XCTAssertTrue(restored)
+        XCTAssertEqual(ticks, 2)
+    }
+
+    func testRejectsFocusInAnotherApplicationEvenIfCapturedElementAppearsFocused() {
+        var ticks = 0
+        let restored = ReplacementFocus.restore(
+            activate: {},
+            isApplicationActive: { false },
+            isElementFocused: { true },
+            focusElement: { XCTFail("Cannot focus a field before its app is active") },
+            waitForNextAttempt: { ticks += 1 },
+            attempts: 3
+        )
+        XCTAssertFalse(restored)
+        XCTAssertEqual(ticks, 3)
+    }
+
+    func testRejectsReplacementWhenCapturedFieldCannotRegainFocus() {
+        var focusRequests = 0
+        let restored = ReplacementFocus.restore(
+            activate: {},
+            isApplicationActive: { true },
+            isElementFocused: { false },
+            focusElement: { focusRequests += 1 },
+            waitForNextAttempt: {},
+            attempts: 3
+        )
+        XCTAssertFalse(restored)
+        XCTAssertEqual(focusRequests, 1)
     }
 }
 

@@ -133,6 +133,8 @@ final class SelectionMonitor {
       element = try focusedElement()
     }
 
+    try restoreFocus(to: element)
+
     let currentValue = elementStringValue(element)
     let effectiveRange = sanitizedRange(
       providedRange ?? selectedTextRange(for: element),
@@ -142,7 +144,7 @@ final class SelectionMonitor {
     if currentValue != nil, effectiveRange == nil {
       throw SelectionError.selectionChanged
     }
-    ensureSelectionActive(for: element, range: effectiveRange, selectAllFallback: false)
+    if let effectiveRange { setSelectedRange(effectiveRange, on: element) }
     guard selectedTextMatches(originalText, on: element) else {
       throw SelectionError.selectionChanged
     }
@@ -166,22 +168,18 @@ final class SelectionMonitor {
       throw SelectionError.noFocusedElement
     }
 
-    activateApplication(for: element)
+    try restoreFocus(to: element)
 
     if !TextSelection.prefersClipboardSelection(selection.sourceBundleIdentifier),
        let value = elementStringValue(element) {
       guard let range = ReplacementSafety.range(
         selection.selectedRange, in: value, originalText: selection.text
       ) else { throw SelectionError.selectionChanged }
-      ensureSelectionActive(for: element, range: range, selectAllFallback: false)
+      setSelectedRange(range, on: element)
     }
 
-    // Activation is asynchronous. Only send keys once the captured field is focused.
-    let deadline = Date().addingTimeInterval(0.6)
-    while Date() < deadline {
-      if let focused = try? focusedElement(), CFEqual(focused, element) { break }
-      RunLoop.main.run(until: Date().addingTimeInterval(0.03))
-    }
+    // Web editors retain their DOM selection across activation. Do not rewrite
+    // their AX range: verify the actual selection through the editor's Copy command.
     guard let focused = try? focusedElement(), CFEqual(focused, element),
           let copied = try captureSelectionViaClipboard(focusedElement: element)?.text,
           selectionTextMatches(copied, selection.text),
@@ -380,35 +378,10 @@ final class SelectionMonitor {
     return rect
   }
 
-  @discardableResult
-  func ensureSelectionActive(
-    for element: AXUIElement?,
-    range: CFRange?,
-    selectAllFallback: Bool
-  ) -> Bool {
-    guard let element else { return false }
-    activateApplication(for: element)
-
-    if let range {
-      var mutableRange = range
-      if let axRange = AXValueCreate(.cfRange, &mutableRange) {
-        let result = AXUIElementSetAttributeValue(
-          element,
-          kAXSelectedTextRangeAttribute as CFString,
-          axRange
-        )
-        if result == .success {
-          return true
-        }
-      }
-    }
-
-    if selectAllFallback {
-      CGSynthesizeCommandA()
-      return true
-    }
-
-    return false
+  private func setSelectedRange(_ range: CFRange, on element: AXUIElement) {
+    var mutableRange = range
+    guard let axRange = AXValueCreate(.cfRange, &mutableRange) else { return }
+    AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, axRange)
   }
 
   private func captureSelectionViaClipboard(focusedElement: AXUIElement?) throws -> (
@@ -518,14 +491,32 @@ final class SelectionMonitor {
     return normalize(copiedText) == normalize(originalText)
   }
 
-  private func activateApplication(for element: AXUIElement) {
+  private func restoreFocus(to element: AXUIElement) throws {
     var pid: pid_t = 0
-    let pidResult = AXUIElementGetPid(element, &pid)
-    guard pidResult == .success else { return }
-
-    if let app = NSRunningApplication(processIdentifier: pid) {
-      app.activate(options: [.activateIgnoringOtherApps])
+    guard AXUIElementGetPid(element, &pid) == .success,
+          let app = NSRunningApplication(processIdentifier: pid) else {
+      throw SelectionError.noFocusedElement
     }
+
+    let restored = ReplacementFocus.restore(
+      activate: { app.activate(options: [.activateIgnoringOtherApps]) },
+      isApplicationActive: { NSWorkspace.shared.frontmostApplication?.processIdentifier == pid },
+      isElementFocused: {
+        guard let focused = try? self.focusedElement() else { return false }
+        return CFEqual(focused, element)
+      },
+      focusElement: {
+        // Return to the captured window/field if the tools panel displaced focus.
+        var window: AnyObject?
+        if AXUIElementCopyAttributeValue(element, kAXWindowAttribute as CFString, &window) == .success,
+           let window, CFGetTypeID(window) == AXUIElementGetTypeID() {
+          AXUIElementPerformAction(window as! AXUIElement, kAXRaiseAction as CFString)
+        }
+        AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+      },
+      waitForNextAttempt: { RunLoop.main.run(until: Date().addingTimeInterval(0.03)) }
+    )
+    guard restored else { throw SelectionError.selectionChanged }
   }
 
   private func bundleIdentifier(for element: AXUIElement) -> String? {

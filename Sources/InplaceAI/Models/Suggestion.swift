@@ -17,9 +17,10 @@ struct TextSelection {
         clipboardSelectionBundleIdentifiers.contains(bundleIdentifier ?? "")
     }
 
-    // VS Code can acknowledge AX selected-text writes without updating its document.
-    // Use the editor's normal Copy/Paste commands, as we do for browser editors.
+    // Web-backed editors can acknowledge AX writes without updating the document,
+    // or expose ranges that do not match AXValue. Use their normal Copy/Paste commands.
     private static let clipboardSelectionBundleIdentifiers: Set<String> = [
+        "com.microsoft.Outlook",
         "com.microsoft.VSCode",
         "com.apple.Safari",
         "com.google.Chrome",
