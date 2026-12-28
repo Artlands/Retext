@@ -11,7 +11,6 @@
 </p>
 <p align="center">
   <a href="https://github.com/sponsors/Artlands"><img src="https://img.shields.io/badge/Sponsor-Artlands-bf3978?logo=githubsponsors&amp;logoColor=white" alt="Sponsor Artlands"></a>
-  <a href="https://ko-fi.com/artlands"><img src="https://img.shields.io/badge/Ko--fi-Artlands-ff5e5b?logo=kofi&amp;logoColor=white" alt="Support Artlands on Ko-fi"></a>
   <a href="https://paypal.me/lijie0416"><img src="https://img.shields.io/badge/PayPal-paypal.me%2Flijie0416-00457C?logo=paypal&amp;logoColor=white" alt="Donate via PayPal"></a>
 </p>
 
@@ -103,8 +102,8 @@ with Retext** replaces the selection directly, skipping the review panel.
 [Get help](.github/SUPPORT.md) · [Report a bug or suggest a feature](https://github.com/Artlands/Retext/issues/new)
 
 If Retext helps you write, you can support development through
-[GitHub Sponsors](https://github.com/sponsors/Artlands),
-[Ko-fi](https://ko-fi.com/artlands), or [PayPal](https://paypal.me/lijie0416).
+[GitHub Sponsors](https://github.com/sponsors/Artlands) or
+[PayPal](https://paypal.me/lijie0416).
 
 ## Development
 
