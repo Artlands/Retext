@@ -1,89 +1,126 @@
-# Retext
+<p align="center">
+  <img src="Assets/RetextIcon.svg" width="96" alt="Retext icon">
+</p>
+<h1 align="center">Retext</h1>
+<p align="center">Writing tools for the Mac apps you already use.</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-13%2B-35383d?logo=apple&amp;logoColor=white" alt="macOS 13 or later">
+  <img src="https://img.shields.io/badge/Swift-6.2%2B-e85535?logo=swift&amp;logoColor=white" alt="Swift 6.2 or later">
+</p>
+<p align="center">
+  <a href="https://github.com/sponsors/Artlands"><img src="https://img.shields.io/badge/Sponsor-Artlands-bf3978?logo=githubsponsors&amp;logoColor=white" alt="Sponsor Artlands"></a>
+  <a href="https://ko-fi.com/artlands"><img src="https://img.shields.io/badge/Ko--fi-Artlands-ff5e5b?logo=kofi&amp;logoColor=white" alt="Support Artlands on Ko-fi"></a>
+  <a href="https://paypal.me/lijie0416"><img src="https://img.shields.io/badge/PayPal-paypal.me%2Flijie0416-00457C?logo=paypal&amp;logoColor=white" alt="Donate via PayPal"></a>
+</p>
 
-Retext is a macOS menu bar assistant that brings Writing Tools-style edits to selected text in any app. Trigger it with `⌥⇧R` (or the menu bar command) and it captures the selected text through the Accessibility API, opens a floating tools panel, sends the selected mode to the configured model, then lets you replace the text in-place. You can also use the macOS Services/right-click action to fix selected text directly.
+<p align="center">
+  <img src="docs/writing-tools.png" width="560" alt="Retext’s Writing Tools panel corrects “Thanks for meet with me” to “Thanks for meeting with me” and offers Copy, Retry, Dismiss, and Replace.">
+</p>
 
-## Highlights
-- **System-wide**: works in any text field that exposes accessibility text (Mail, Notes, Outlook, etc.).
-- **Writing Tools panel**: choose Proofread, Rewrite, tone changes, summaries, key points, lists, translation, or your saved custom prompt without switching apps. Translation uses a configurable language pair that defaults to English and Chinese.
-- **Explanation popup**: explain selected text in a read-only floating popup, useful for PDFs, webpages, and other non-editing contexts.
-- **Configurable AI**: pick your provider and model, paste an API key for each provider you use (stored separately in macOS Keychain), and fine-tune the rewrite instruction.
-- **Privacy-aware**: only the raw selection is sent to your configured provider—nothing is masked or pre-processed—so you can see exactly what leaves your machine.
+Select a draft in Mail or Notes and press **⌥⇧R** (Option–Shift–R).
+Retext opens a floating panel with a proofread version above your original.
+Edit the suggestion, try a different tone, or press **⌘Return** to replace
+the selection.
 
-## Requirements
-- macOS 13 Ventura or newer.
-- A Swift 6.2 or newer toolchain (Xcode or command-line tools).
-- An API key for your chosen provider (required for OpenAI; optional for custom/local endpoints).
-- Accessibility permission for Retext (System Settings ▸ Privacy & Security ▸ Accessibility).
+Reading a PDF or webpage? Select a passage and press **⌥⇧X** (Option–Shift–X)
+for a plain-language explanation in a read-only popup.
 
-## Getting Started
-```bash
-git clone <repo>
+## Get started
+
+Retext runs on Apple silicon and Intel Macs with **macOS 13 Ventura or later**.
+
+1. [Download Retext v0.1.0](https://github.com/Artlands/Retext/releases/download/v0.1.0/Retext-0.1.0.dmg)
+   and open the disk image. If you’re upgrading, quit the running copy first.
+2. Drag **Retext.app** to Applications and open it from there.
+
+The [release notes](https://github.com/Artlands/Retext/releases/tag/v0.1.0)
+include the SHA-256 checksum.
+
+<details>
+<summary>Build from source with Swift 6.2 or later</summary>
+
+Install Xcode or the Xcode Command Line Tools, then run these commands in
+Terminal.
+
+```sh
+git clone https://github.com/Artlands/Retext.git
 cd Retext
-swift build   # or open with `xed .` / Xcode
 swift run
 ```
 
-Opening Retext shows Preferences with setup and shortcut guidance, even when the app is already running. Start at login runs quietly in the menu bar. Use **Open Accessibility Settings** to grant permission. Select your provider, add your API key, choose a model, and set your translation language pair under **Preferences** (Status bar ▸ Preferences…). The default prompt rewrites text with better grammar while preserving intent—tweak it to match your tone.
-Use a currently supported chat model (default: `gpt-5-nano`); suggested options include `gpt-5-mini`, `gpt-5.1`, `gpt-4.1-mini`, and `gpt-4.1`, or any other available chat/completions model.
+The first run installs `~/Applications/Retext.app` and opens it.
 
-Model lists are scoped to the endpoint and API key. Use the refresh button to reload them; if discovery fails, Preferences shows the error and you can still enter an exact model name. Save API-key edits with **Save** or Return; other preferences save automatically.
+</details>
 
-### Local/custom endpoints
-- In Preferences, set Provider to **Custom** (OpenAI-compatible URL) or **Local (Ollama/LM Studio)**; update base URL/model as needed.
-- API key is only required for the OpenAI provider; for local/custom, leave it blank if your endpoint doesn’t need one.
+### Set up Retext
 
-## Usage
-1. Select text in any macOS app.
-2. Press `⌥⇧R` (or choose **Writing Tools…** from the menu bar icon).
-3. Pick a writing mode and review the floating panel:
-   - **Replace** or `⌘Return` injects the rewrite directly (falls back to clipboard + paste if direct replacement fails).
-   - **Copy** copies your edited result; **Retry** generates another result from the original selection.
-   - **Dismiss** or `Esc` closes the panel; during generation, **Cancel** also cancels the pending request.
-   - If the original selection can no longer be verified, the panel stays open so you can copy the result safely.
-4. Press `⌥⇧X` or choose **Explain Selection…** from the menu bar icon to explain selected text without replacing it.
+Retext opens **Preferences** when you launch it. Use the menu bar icon to
+reopen Preferences or enable **Start at login**.
 
-### Outlook and VS Code
-Select text in the message body or editor, press `⌥⇧R`, review the result, then choose **Replace** or press `⌘Return`. Outlook and VS Code use verified clipboard paste rather than direct Accessibility text writes. Retext waits for the source editor to regain focus before replacing the selection. Keep the original text selected until you replace it; if the selection changes, use **Copy** or select the text again and retry.
+1. Click **Open Accessibility Settings** and enable **Retext** under
+   **Privacy & Security → Accessibility**. Retext uses this permission to
+   read and replace selected text in other apps.
+2. Under **Provider & Model**, choose a provider from the table below.
+   If it requires an API key, enter it under **API Key** and click **Save**.
+3. Pick a chat model or type its exact name. Try selecting a sentence in
+   TextEdit and pressing **⌥⇧R**.
 
-### Right-click / Services
-After launching the bundled app once, macOS exposes **Fix Grammar with Retext** and **Explain with Retext** in the Services menu for selected text. In many apps this appears under right-click ▸ **Services**; Fix Grammar returns replacement text directly to the source app, while Explain opens a read-only popup.
+| Provider | Setup |
+| --- | --- |
+| **OpenAI** | Enter your OpenAI API key. The default model is `gpt-5-nano`. |
+| **Local (Ollama/LM Studio)** | Start your local server and check its base URL. Retext defaults to `http://localhost:11434/v1`. |
+| **Custom endpoint** | Enter an OpenAI-compatible base URL. Retext appends `/chat/completions` when requesting a suggestion. |
 
-## Architecture
-- **SwiftUI App + NSStatusItem** for lightweight menu bar residency (`RetextApp`, `StatusBarController`).
-- **Accessibility bridge** (`SelectionMonitor`, `AccessibilityAuthorizer`) watches the focused text element and replaces text via AX APIs.
-- **AI client** (`OpenAIService`) calls `chat/completions`, parameterized by the user’s model/instruction.
-- **State & storage** (`AppState`, `SettingsStore`) handle API keys, prompt presets, and orchestrate rewrite tasks.
-- **Inline UI** (`InlineSuggestionWindow`, `SuggestionBubbleView`) renders the floating Writing Tools panel and manages mode selection, accept, and dismiss actions.
-- **Global shortcuts** (`HotkeyController`) register `⌥⇧R` for Writing Tools and `⌥⇧X` for Explain so the workflow stays in-app.
-- **macOS Services** (`TextServiceProvider`) exposes right-click Services actions for direct replacement and read-only explanation.
+Local and custom providers only need a key if the server requires one.
+Retext stores each provider’s key separately in macOS Keychain.
 
-## Testing & Debugging
-- `swift test` runs offline regression tests for request cancellation, duplicate requests, endpoint/model validation, model-cache isolation, provider errors, selection range safety, and login registration.
-- To render the Writing Tools panel at two widths for visual review: `RETEXT_SNAPSHOT_DIR=/tmp swift test --filter VisualReviewTests`.
-- Manual integration checks: use Writing Tools and Explain in TextEdit and a browser; cancel a slow request; change the source selection before Replace; copy new text immediately after a paste; check permission recovery and panel placement on a second display. These require an interactive macOS session and a configured provider.
-- Use `swift build` / `swift run` for iterative development. If sandboxed environments block SwiftPM caches, point `SWIFTPM_CONFIGURATION_PATH` and `SWIFTPM_CACHE_PATH` to writable directories before building.
-- If Accessibility still reports denied after you already granted it, remove the old Retext entry from System Settings and add the exact copy you are running (for example, `/Applications/Retext.app`). Local ad-hoc rebuilds and multiple app copies can leave a stale grant pointing to a different build.
-- Accessibility APIs require a signed release/`codesign --deep -s -` build when distributing to other machines.
-- When testing text replacement, verify both AX replacement and the clipboard fallback (e.g., in apps that block AX writes such as some browsers).
+### What gets sent to the model?
 
-## Building a DMG for distribution
-Use the helper script to build, sign, (optionally) notarize, and package a DMG:
-```bash
-# From repo root
-CODESIGN_ID="Developer ID Application: Your Name (TEAMID)" \
-NOTARY_PROFILE=your-notarytool-profile \  # omit to skip notarization
-./scripts/build_dmg.sh
-```
-Notes:
-- DMG lands in `dist/Retext.dmg`; app bundle is staged in `dist/Retext.app`.
-- Default build is arm64 only; set `BUILD_ARCHS="--arch arm64 --arch x86_64"` for a universal build.
-- For testing without distribution, set `CODESIGN_ID="-"` to ad-hoc sign and skip `NOTARY_PROFILE`.
+Retext sends the selected text and the tool’s instructions to your configured
+provider without redacting the text. **⌥⇧R** sends the first proofreading
+request immediately. Choosing another tool or clicking **Retry** sends the
+original selection again.
 
-## Branding
-- The logo is an R whose stem is a text cursor. Sources: `Assets/RetextIcon.svg` (app icon) and `Assets/RetextStatusIcon.svg` (menu bar template). After editing, regenerate `AppIcon.icns` and `RetextStatusIcon.pdf` in `Sources/Retext/Resources`.
-- Settings, API keys, and the login item from the app's earlier name are moved over automatically the first time they are used.
+## Using Retext
 
-## Roadmap
-- Streamed suggestions for faster feedback.
-- AppleScript/Shortcuts intents to expose rewrite actions to automation.
-- More providers (local LLMs, Azure OpenAI) via pluggable adapters.
+### Writing Tools
+
+Press **⌥⇧R** or choose **Writing Tools…** from the menu bar to start
+with **Proofread**. Once the suggestion appears, you can try another tool.
+
+- **Rewrite** improves clarity and flow. Choose **Friendly**, **Professional**,
+  or **Concise** to change the tone or length.
+- **Translate** works in both directions between the languages you set in
+  **Preferences → Translation**. The default pair is English and Chinese.
+- Open **More** for **Summary**, **Key Points**, **List**, or **Custom**.
+  Save your own instruction under **Preferences → Custom writing tool**.
+
+Edit the result directly in the panel. Choose **Copy** to use it elsewhere,
+**Retry** for a fresh suggestion, or **Replace** (⌘Return) to apply your edits.
+Press **Esc** to dismiss the panel or **Cancel** to stop a request in progress.
+
+Keep the original text selected until you replace it. In Outlook and VS Code,
+Retext checks the selection before pasting through the clipboard. If Retext
+can’t verify the selection, the panel stays open so you can copy the result.
+
+### Explain and macOS Services
+
+Press **⌥⇧X** or choose **Explain Selection…** from the menu bar to read
+an explanation without changing the source text.
+
+In apps that support macOS Services, right-click selected text and open
+**Services**. **Explain with Retext** opens the same popup. **Fix Grammar
+with Retext** replaces the selection directly, skipping the review panel.
+
+## Support
+
+[Get help](.github/SUPPORT.md) · [Report a bug or suggest a feature](https://github.com/Artlands/Retext/issues/new)
+
+If Retext helps you write, you can support development through
+[GitHub Sponsors](https://github.com/sponsors/Artlands),
+[Ko-fi](https://ko-fi.com/artlands), or [PayPal](https://paypal.me/lijie0416).
+
+## Development
+
+See the [developer guide](docs/DEVELOPMENT.md) for the app architecture,
+regression tests, panel screenshots, and DMG packaging.
