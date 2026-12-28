@@ -369,6 +369,13 @@ extension SettingsStoreTests {
         // Clearing a key that was never read must not let the old copy return.
         try makeStore().save(apiKey: "", for: .openAI)
         XCTAssertEqual(makeStore().apiKey(for: .openAI), "")
+
+        // Same when macOS refused to delete the old entry, so it is still there.
+        try formerCustom.write("custom-key")
+        defer { try? formerCustom.delete() }
+        try makeStore().save(apiKey: "", for: .custom)
+        try formerCustom.write("custom-key")
+        XCTAssertEqual(makeStore().apiKey(for: .custom), "")
     }
 }
 

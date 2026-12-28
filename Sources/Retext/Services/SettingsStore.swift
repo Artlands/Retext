@@ -66,6 +66,9 @@ struct SettingsStore {
         static let secondaryTranslationLanguage = "settings.translation.secondaryLanguage"
         static let apiKey = "settings.apiKey"
         static let startAtLogin = "settings.startAtLogin"
+        static func formerKeyRetired(_ provider: ModelProvider) -> String {
+            "settings.formerKeyRetired.\(provider.rawValue)"
+        }
     }
 
     private let settingsFile: URL
@@ -141,10 +144,20 @@ struct SettingsStore {
     private func storedKey(for provider: ModelProvider) -> String {
         let keychain = keychain(for: provider)
         if let saved = keychain.read(), !saved.isEmpty { return saved }
+        guard loadDict()?[Keys.formerKeyRetired(provider)] == nil else { return "" }
         let former = self.keychain(for: provider, service: formerKeychainService)
         guard let key = former.read(), !key.isEmpty else { return "" }
-        if (try? keychain.write(key)) != nil { try? former.delete() }
+        if (try? keychain.write(key)) != nil { retireFormerKey(for: provider) }
         return key
+    }
+
+    /// macOS can refuse to delete an entry created by a differently signed build, so also record
+    /// that the former key is finished with; otherwise a cleared key would come back.
+    private func retireFormerKey(for provider: ModelProvider) {
+        try? keychain(for: provider, service: formerKeychainService).delete()
+        var dict = loadDict() ?? [:]
+        dict[Keys.formerKeyRetired(provider)] = "true"
+        save(dict)
     }
 
     private func keychain(for provider: ModelProvider, service: String? = nil) -> KeychainStore {
@@ -212,8 +225,7 @@ struct SettingsStore {
         } else {
             try keychain.write(apiKey)
         }
-        // Otherwise a cleared key would come back from its former location.
-        try? self.keychain(for: provider, service: formerKeychainService).delete()
+        retireFormerKey(for: provider)
         if provider == .openAI { scrubLegacyAPIKey() }
     }
 
