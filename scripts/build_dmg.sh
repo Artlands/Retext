@@ -11,14 +11,13 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="Retext"
-TARGET_NAME="InplaceAI" # SwiftPM target; the app was renamed, the target was not
 DIST_DIR="${DIST_DIR:-dist}"
 DMG_NAME="${DMG_NAME:-${APP_NAME}.dmg}"
 BUILD_ARCHS="${BUILD_ARCHS:---arch arm64}"
 CODESIGN_ID="${CODESIGN_ID:--}"
 APP_VERSION="${APP_VERSION:-1.0}"
 ICON_SRC="${ICON_SRC:-${ROOT}/Assets/RetextIcon.svg}"
-ICON_DST="${ICON_DST:-${ROOT}/Sources/InplaceAI/Resources/AppIcon.icns}"
+ICON_DST="${ICON_DST:-${ROOT}/Sources/Retext/Resources/AppIcon.icns}"
 
 export SWIFTPM_CACHE_PATH="${SWIFTPM_CACHE_PATH:-${ROOT}/.build/cache}"
 export SWIFTPM_CONFIGURATION_PATH="${SWIFTPM_CONFIGURATION_PATH:-${ROOT}/.build/config}"
@@ -34,7 +33,7 @@ ensure_icns() {
         return
     fi
     echo "Generating .icns from ${ICON_SRC}..."
-    tmpdir="$(mktemp -d /tmp/inplaceai-icon.XXXXXX)"
+    tmpdir="$(mktemp -d /tmp/retext-icon.XXXXXX)"
     iconset="${tmpdir}/AppIcon.iconset"
     mkdir -p "$iconset"
     mkdir -p "$(dirname "$ICON_DST")"
@@ -64,8 +63,8 @@ ensure_services_plist() {
     fi
 
     /usr/libexec/PlistBuddy -c "Delete :NSServices" "$plist" >/dev/null 2>&1 || true
-    /usr/libexec/PlistBuddy -c "Set :InplaceAIBundleSchemaVersion 3" "$plist" >/dev/null 2>&1 || \
-        /usr/libexec/PlistBuddy -c "Add :InplaceAIBundleSchemaVersion string 3" "$plist"
+    /usr/libexec/PlistBuddy -c "Set :RetextBundleSchemaVersion 3" "$plist" >/dev/null 2>&1 || \
+        /usr/libexec/PlistBuddy -c "Add :RetextBundleSchemaVersion string 3" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices array" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:0 dict" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSMenuItem dict" "$plist"
@@ -111,7 +110,7 @@ if [[ -n "$APP_PATH" ]]; then
     echo "Staging app bundle..."
     rsync -a "$APP_PATH" "$DIST_DIR/"
 else
-    BIN_PATH="${BIN_DIR}/${TARGET_NAME}"
+    BIN_PATH="${BIN_DIR}/${APP_NAME}"
     if [[ ! -f "$BIN_PATH" ]]; then
         echo "Error: built binary not found after build." >&2
         exit 1
@@ -121,7 +120,7 @@ else
     cp "$BIN_PATH" "$STAGED_APP/Contents/MacOS/${APP_NAME}"
     chmod +x "$STAGED_APP/Contents/MacOS/${APP_NAME}"
 
-    RES_BUNDLE="$(find "$(dirname "$BIN_PATH")" -maxdepth 1 -type d -name "${TARGET_NAME}_${TARGET_NAME}.bundle" | head -n 1)"
+    RES_BUNDLE="$(find "$(dirname "$BIN_PATH")" -maxdepth 1 -type d -name "${APP_NAME}_${APP_NAME}.bundle" | head -n 1)"
     if [[ -n "$RES_BUNDLE" ]]; then
         rsync -a "$RES_BUNDLE" "$STAGED_APP/Contents/Resources/"
     fi
@@ -136,8 +135,8 @@ else
     <key>CFBundleExecutable</key>
     <string>${APP_NAME}</string>
     <key>CFBundleIdentifier</key>
-    <string>com.inplaceai.desktop</string>
-    <key>InplaceAIBundleSchemaVersion</key>
+    <string>com.artlands.retext</string>
+    <key>RetextBundleSchemaVersion</key>
     <string>3</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
@@ -178,7 +177,7 @@ fi
 if [[ -n "${CODESIGN_ID:-}" ]]; then
     echo "Codesigning with '${CODESIGN_ID}'..."
     if [[ "$CODESIGN_ID" == "-" ]]; then
-        codesign --deep --force --sign "$CODESIGN_ID" --identifier com.inplaceai.desktop "$STAGED_APP"
+        codesign --deep --force --sign "$CODESIGN_ID" --identifier com.artlands.retext "$STAGED_APP"
     else
         codesign --deep --force --options runtime --timestamp --sign "$CODESIGN_ID" "$STAGED_APP"
     fi

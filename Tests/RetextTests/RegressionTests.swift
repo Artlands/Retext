@@ -1,7 +1,7 @@
 import Carbon
 import Foundation
 import XCTest
-@testable import InplaceAI
+@testable import Retext
 
 final class ReplacementSafetyTests: XCTestCase {
     func testOutlookUsesVerifiedPasteWithAndWithoutAnAccessibleRange() {
@@ -313,21 +313,22 @@ final class CopyPasteTests: XCTestCase {
 
 final class SettingsStoreTests: XCTestCase {
     func testAPIKeysAreSeparatePerProviderAndLegacyKeyMigratesToOpenAI() throws {
-        // A throwaway Keychain service and folder; never touches the app's real settings.
-        let service = "com.inplaceai.tests." + UUID().uuidString
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(service)
-        let store = SettingsStore(directory: directory, keychainService: service)
+        // Throwaway identifiers and folder; never touches the app's real settings.
+        let identifier = "com.artlands.retext.tests." + UUID().uuidString
+        let support = FileManager.default.temporaryDirectory.appendingPathComponent(identifier)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        let store = SettingsStore(applicationSupport: support, identifier: identifier, formerIdentifier: identifier + ".former")
         defer {
             for provider in ModelProvider.allCases { try? store.save(apiKey: "", for: provider) }
-            try? FileManager.default.removeItem(at: directory)
+            try? FileManager.default.removeItem(at: support)
         }
-        let file = directory.appendingPathComponent("settings.json")
+        let file = support.appendingPathComponent(identifier).appendingPathComponent("settings.json")
         try Data(#"{"settings.apiKey":"legacy","settings.provider":"custom"}"#.utf8).write(to: file)
 
         XCTAssertEqual(store.load().apiKey, "", "The OpenAI key must not load for a custom endpoint")
         XCTAssertEqual(store.apiKey(for: .openAI), "legacy")
         XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("legacy"))
-        XCTAssertEqual(KeychainStore(service: service, account: "openai.apiKey").read(), "legacy")
+        XCTAssertEqual(KeychainStore(service: identifier, account: "openai.apiKey").read(), "legacy")
 
         try store.save(apiKey: "custom-key", for: .custom)
         XCTAssertEqual(store.load().apiKey, "custom-key")
@@ -338,14 +339,62 @@ final class SettingsStoreTests: XCTestCase {
     }
 }
 
+extension SettingsStoreTests {
+    func testSettingsAndKeysMoveFromFormerName() throws {
+        let identifier = "com.artlands.retext.tests." + UUID().uuidString
+        let former = identifier + ".former"
+        let support = FileManager.default.temporaryDirectory.appendingPathComponent(identifier)
+        let formerDirectory = support.appendingPathComponent(former)
+        try FileManager.default.createDirectory(at: formerDirectory, withIntermediateDirectories: true)
+        try Data(#"{"settings.provider":"custom","settings.model":"my-model"}"#.utf8)
+            .write(to: formerDirectory.appendingPathComponent("settings.json"))
+        let formerCustom = KeychainStore(service: former, account: "custom.apiKey")
+        let formerOpenAI = KeychainStore(service: former, account: "openai.apiKey")
+        try formerCustom.write("custom-key")
+        try formerOpenAI.write("openai-key")
+        func makeStore() -> SettingsStore {
+            SettingsStore(applicationSupport: support, identifier: identifier, formerIdentifier: former)
+        }
+        defer {
+            for provider in ModelProvider.allCases { try? makeStore().save(apiKey: "", for: provider) }
+            try? FileManager.default.removeItem(at: support)
+        }
+
+        XCTAssertEqual(makeStore().load().model, "my-model")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: formerDirectory.path))
+        XCTAssertEqual(makeStore().load().apiKey, "custom-key")
+        XCTAssertNil(formerCustom.read())
+        XCTAssertEqual(makeStore().load().apiKey, "custom-key")
+
+        // Clearing a key that was never read must not let the old copy return.
+        try makeStore().save(apiKey: "", for: .openAI)
+        XCTAssertEqual(makeStore().apiKey(for: .openAI), "")
+    }
+}
+
 final class LaunchControllerTests: XCTestCase {
+    func testLoginItemMovesFromFormerName() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let old = directory.appendingPathComponent(LaunchController.formerIdentifier + ".launch.plist")
+        let controller = LaunchController(directory: directory, applicationURL: URL(fileURLWithPath: "/Applications/Retext.app"))
+        for enabled in [true, false] {
+            try Data().write(to: old)
+            XCTAssertTrue(controller.isStartAtLogin())
+            try controller.setStartAtLogin(enabled)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: old.path))
+            XCTAssertEqual(controller.isStartAtLogin(), enabled)
+        }
+    }
+
     func testRegistrationUsesBundleAndCanBeRemoved() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let controller = LaunchController(directory: directory, applicationURL: URL(fileURLWithPath: "/Applications/Retext.app"))
         try controller.setStartAtLogin(true)
         XCTAssertTrue(controller.isStartAtLogin())
-        let data = try Data(contentsOf: directory.appendingPathComponent("com.inplaceai.desktop.launch.plist"))
+        let data = try Data(contentsOf: directory.appendingPathComponent("com.artlands.retext.launch.plist"))
         let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
         XCTAssertEqual(plist["ProgramArguments"] as? [String], ["/usr/bin/open", "-g", "-a", "/Applications/Retext.app", "--args", "--background"])
         try controller.setStartAtLogin(false)
@@ -355,7 +404,7 @@ final class LaunchControllerTests: XCTestCase {
 
     func testUnbundledExecutableIsNotRegistered() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let controller = LaunchController(directory: directory, applicationURL: URL(fileURLWithPath: "/tmp/InplaceAI"))
+        let controller = LaunchController(directory: directory, applicationURL: URL(fileURLWithPath: "/tmp/Retext"))
         XCTAssertThrowsError(try controller.setStartAtLogin(true))
         XCTAssertFalse(controller.isStartAtLogin())
     }

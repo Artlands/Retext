@@ -5,9 +5,9 @@ import Foundation
 @MainActor
 enum AppBundleInstaller {
     private static let bundleName = "Retext"
-    private static let bundleIdentifier = "com.inplaceai.desktop"
+    private static let bundleIdentifier = "com.artlands.retext"
     private static let bundleSchemaVersion = "3"
-    private static let sourceExecutableHashKey = "InplaceAISourceExecutableSHA256"
+    private static let sourceExecutableHashKey = "RetextSourceExecutableSHA256"
     private static let fixGrammarServiceMenuTitle = "Fix Grammar with Retext"
     private static let fixGrammarServiceMessage = "fixGrammar"
     private static let explainServiceMenuTitle = "Explain with Retext"
@@ -92,7 +92,7 @@ enum AppBundleInstaller {
             <string>\(bundleName)</string>
             <key>CFBundleIdentifier</key>
             <string>\(bundleIdentifier)</string>
-            <key>InplaceAIBundleSchemaVersion</key>
+            <key>RetextBundleSchemaVersion</key>
             <string>\(bundleSchemaVersion)</string>
             <key>\(sourceExecutableHashKey)</key>
             <string>\(sourceExecutableHash)</string>
@@ -207,7 +207,7 @@ enum AppBundleInstaller {
         }
 
         return dict["CFBundleIdentifier"] as? String == bundleIdentifier
-            && dict["InplaceAIBundleSchemaVersion"] as? String == bundleSchemaVersion
+            && dict["RetextBundleSchemaVersion"] as? String == bundleSchemaVersion
             && dict[sourceExecutableHashKey] as? String == sourceExecutableHash
             && dict["NSServices"] != nil
     }

@@ -4,7 +4,7 @@ import AppKit
 /// SwiftUI is used inside the windows, without a second Settings scene.
 @main
 @MainActor
-struct InplaceAIApp {
+struct RetextApp {
     static func main() {
         let application = NSApplication.shared
         let delegate = AppDelegate()

@@ -18,7 +18,7 @@ Retext is a macOS menu bar assistant that brings Writing Tools-style edits to se
 ## Getting Started
 ```bash
 git clone <repo>
-cd InplaceAI
+cd Retext
 swift build   # or open with `xed .` / Xcode
 swift run
 ```
@@ -49,7 +49,7 @@ Select text in the message body or editor, press `⌥⇧R`, review the result, t
 After launching the bundled app once, macOS exposes **Fix Grammar with Retext** and **Explain with Retext** in the Services menu for selected text. In many apps this appears under right-click ▸ **Services**; Fix Grammar returns replacement text directly to the source app, while Explain opens a read-only popup.
 
 ## Architecture
-- **SwiftUI App + NSStatusItem** for lightweight menu bar residency (`InplaceAIApp`, `StatusBarController`).
+- **SwiftUI App + NSStatusItem** for lightweight menu bar residency (`RetextApp`, `StatusBarController`).
 - **Accessibility bridge** (`SelectionMonitor`, `AccessibilityAuthorizer`) watches the focused text element and replaces text via AX APIs.
 - **AI client** (`OpenAIService`) calls `chat/completions`, parameterized by the user’s model/instruction.
 - **State & storage** (`AppState`, `SettingsStore`) handle API keys, prompt presets, and orchestrate rewrite tasks.
@@ -59,7 +59,7 @@ After launching the bundled app once, macOS exposes **Fix Grammar with Retext** 
 
 ## Testing & Debugging
 - `swift test` runs offline regression tests for request cancellation, duplicate requests, endpoint/model validation, model-cache isolation, provider errors, selection range safety, and login registration.
-- To render the Writing Tools panel at two widths for visual review: `INPLACEAI_SNAPSHOT_DIR=/tmp swift test --filter VisualReviewTests`.
+- To render the Writing Tools panel at two widths for visual review: `RETEXT_SNAPSHOT_DIR=/tmp swift test --filter VisualReviewTests`.
 - Manual integration checks: use Writing Tools and Explain in TextEdit and a browser; cancel a slow request; change the source selection before Replace; copy new text immediately after a paste; check permission recovery and panel placement on a second display. These require an interactive macOS session and a configured provider.
 - Use `swift build` / `swift run` for iterative development. If sandboxed environments block SwiftPM caches, point `SWIFTPM_CONFIGURATION_PATH` and `SWIFTPM_CACHE_PATH` to writable directories before building.
 - If Accessibility still reports denied after you already granted it, remove the old Retext entry from System Settings and add the exact copy you are running (for example, `/Applications/Retext.app`). Local ad-hoc rebuilds and multiple app copies can leave a stale grant pointing to a different build.
@@ -80,8 +80,8 @@ Notes:
 - For testing without distribution, set `CODESIGN_ID="-"` to ad-hoc sign and skip `NOTARY_PROFILE`.
 
 ## Branding
-- The logo is an R whose stem is a text cursor. Sources: `Assets/RetextIcon.svg` (app icon) and `Assets/RetextStatusIcon.svg` (menu bar template). After editing, regenerate `AppIcon.icns` and `RetextStatusIcon.pdf` in `Sources/InplaceAI/Resources`.
-- Retext was previously called InplaceAI. The repository, Swift target, and bundle identifier (`com.inplaceai.desktop`) keep the old name so existing settings and API keys still load.
+- The logo is an R whose stem is a text cursor. Sources: `Assets/RetextIcon.svg` (app icon) and `Assets/RetextStatusIcon.svg` (menu bar template). After editing, regenerate `AppIcon.icns` and `RetextStatusIcon.pdf` in `Sources/Retext/Resources`.
+- Settings, API keys, and the login item from the app's earlier name are moved over automatically the first time they are used.
 
 ## Roadmap
 - Streamed suggestions for faster feedback.

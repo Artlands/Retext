@@ -70,15 +70,25 @@ struct SettingsStore {
 
     private let settingsFile: URL
     private let keychainService: String
+    private let formerKeychainService: String
 
-    init(directory: URL? = nil, keychainService: String = "com.inplaceai.desktop") {
-        let dir = directory ?? FileManager.default.urls(
+    init(
+        applicationSupport: URL = FileManager.default.urls(
             for: .applicationSupportDirectory,
             in: .userDomainMask
-        ).first!.appendingPathComponent("com.inplaceai.desktop", isDirectory: true)
+        ).first!,
+        identifier: String = "com.artlands.retext",
+        formerIdentifier: String = LaunchController.formerIdentifier
+    ) {
+        keychainService = identifier
+        formerKeychainService = formerIdentifier
+        let dir = applicationSupport.appendingPathComponent(identifier, isDirectory: true)
+        // Carry settings over from the app's former name; fails harmlessly if already moved.
+        try? FileManager.default.moveItem(
+            at: applicationSupport.appendingPathComponent(formerIdentifier, isDirectory: true), to: dir
+        )
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         self.settingsFile = dir.appendingPathComponent("settings.json")
-        self.keychainService = keychainService
     }
 
     private func loadDict() -> [String: String]? {
@@ -119,7 +129,7 @@ struct SettingsStore {
     /// Each provider has its own key, so one provider's key is never sent to another's endpoint.
     func apiKey(for provider: ModelProvider) -> String {
         migrateLegacyAPIKey()
-        let saved = keychain(for: provider).read() ?? ""
+        let saved = storedKey(for: provider)
         if saved.isEmpty, provider == .openAI {
             // Still present only if the Keychain migration failed.
             return loadDict()?[Keys.apiKey] ?? ""
@@ -127,18 +137,27 @@ struct SettingsStore {
         return saved
     }
 
-    private func keychain(for provider: ModelProvider) -> KeychainStore {
+    /// Reads the Keychain, moving over a key saved under the app's former name if needed.
+    private func storedKey(for provider: ModelProvider) -> String {
+        let keychain = keychain(for: provider)
+        if let saved = keychain.read(), !saved.isEmpty { return saved }
+        let former = self.keychain(for: provider, service: formerKeychainService)
+        guard let key = former.read(), !key.isEmpty else { return "" }
+        if (try? keychain.write(key)) != nil { try? former.delete() }
+        return key
+    }
+
+    private func keychain(for provider: ModelProvider, service: String? = nil) -> KeychainStore {
         // "openai.apiKey" predates per-provider keys; keep it so existing keys still load.
         let account = provider == .openAI ? "openai.apiKey" : "\(provider.rawValue).apiKey"
-        return KeychainStore(service: keychainService, account: account)
+        return KeychainStore(service: service ?? keychainService, account: account)
     }
 
     /// Moves a legacy plaintext key from settings.json into the Keychain, then scrubs it from disk.
     private func migrateLegacyAPIKey() {
         guard let legacy = loadDict()?[Keys.apiKey] else { return }
-        let keychain = keychain(for: .openAI)
-        if !legacy.isEmpty, (keychain.read() ?? "").isEmpty {
-            guard (try? keychain.write(legacy)) != nil else { return }
+        if !legacy.isEmpty, storedKey(for: .openAI).isEmpty {
+            guard (try? keychain(for: .openAI).write(legacy)) != nil else { return }
         }
         scrubLegacyAPIKey()
     }
@@ -193,6 +212,8 @@ struct SettingsStore {
         } else {
             try keychain.write(apiKey)
         }
+        // Otherwise a cleared key would come back from its former location.
+        try? self.keychain(for: provider, service: formerKeychainService).delete()
         if provider == .openAI { scrubLegacyAPIKey() }
     }
 

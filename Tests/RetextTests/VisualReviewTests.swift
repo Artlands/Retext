@@ -1,14 +1,14 @@
 import AppKit
 import SwiftUI
 import XCTest
-@testable import InplaceAI
+@testable import Retext
 
 /// Opt-in rendering for manual layout review; never loads personal settings or sends requests.
 @MainActor
 final class VisualReviewTests: XCTestCase {
     func testRenderWritingPanel() throws {
-        guard let directory = ProcessInfo.processInfo.environment["INPLACEAI_SNAPSHOT_DIR"] else {
-            throw XCTSkip("Set INPLACEAI_SNAPSHOT_DIR to render the panel for visual review.")
+        guard let directory = ProcessInfo.processInfo.environment["RETEXT_SNAPSHOT_DIR"] else {
+            throw XCTSkip("Set RETEXT_SNAPSHOT_DIR to render the panel for visual review.")
         }
         _ = NSApplication.shared
         let suggestion = Suggestion(

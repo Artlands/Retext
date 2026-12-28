@@ -4,24 +4,24 @@
 import PackageDescription
 
 let package = Package(
-    name: "InplaceAI",
+    name: "Retext",
     platforms: [
         .macOS(.v13)
     ],
     products: [
         .executable(
-            name: "InplaceAI",
-            targets: ["InplaceAI"]
+            name: "Retext",
+            targets: ["Retext"]
         )
     ],
     targets: [
         .executableTarget(
-            name: "InplaceAI",
-            path: "Sources/InplaceAI",
+            name: "Retext",
+            path: "Sources/Retext",
             resources: [
                 .process("Resources")
             ]
         ),
-        .testTarget(name: "InplaceAITests", dependencies: ["InplaceAI"])
+        .testTarget(name: "RetextTests", dependencies: ["Retext"])
     ]
 )

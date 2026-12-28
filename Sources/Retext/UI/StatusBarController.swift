@@ -7,7 +7,7 @@ final class StatusBarController {
     private var cancellables = Set<AnyCancellable>()
     private let appState: AppState
     private let preferencesController: PreferencesController?
-    private let repositoryURL = URL(string: "https://github.com/Artlands/InplaceAI")
+    private let repositoryURL = URL(string: "https://github.com/Artlands/Retext")
     private lazy var appIcon: NSImage? = loadAppIcon()
     private lazy var startAtLoginItem: NSMenuItem = {
         let item = NSMenuItem(title: "Start at login", action: #selector(toggleStartAtLogin), keyEquivalent: "")
@@ -132,7 +132,7 @@ final class StatusBarController {
         alert.informativeText = """
         \(appVersionString())
         Author: Artlands
-        GitHub: https://github.com/Artlands/InplaceAI
+        GitHub: https://github.com/Artlands/Retext
         """
         alert.alertStyle = .informational
         if let icon = appIcon ?? NSApp.applicationIconImage {
