@@ -40,7 +40,7 @@ final class HotkeyController {
             &eventHandler
         )
         if handlerStatus != noErr {
-            NSLog("InplaceAI: failed to install hotkey event handler (OSStatus \(handlerStatus)) — global shortcuts will not fire.")
+            NSLog("Retext: failed to install hotkey event handler (OSStatus \(handlerStatus)) — global shortcuts will not fire.")
             return
         }
 
@@ -54,7 +54,7 @@ final class HotkeyController {
             &rewriteHotKeyRef
         )
         if rewriteStatus != noErr {
-            NSLog("InplaceAI: failed to register ⌥⇧R hotkey (OSStatus \(rewriteStatus)). Another app may own it.")
+            NSLog("Retext: failed to register ⌥⇧R hotkey (OSStatus \(rewriteStatus)). Another app may own it.")
         }
         let explainStatus = RegisterEventHotKey(
             UInt32(7), // X key (kVK_ANSI_X)
@@ -65,7 +65,7 @@ final class HotkeyController {
             &explainHotKeyRef
         )
         if explainStatus != noErr {
-            NSLog("InplaceAI: failed to register ⌥⇧X hotkey (OSStatus \(explainStatus)). Another app may own it.")
+            NSLog("Retext: failed to register ⌥⇧X hotkey (OSStatus \(explainStatus)). Another app may own it.")
         }
     }
 

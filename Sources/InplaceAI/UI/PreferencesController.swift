@@ -25,7 +25,7 @@ final class PreferencesController: NSObject, NSWindowDelegate {
         let hostingController = NSHostingController(rootView: view)
 
         let window = NSWindow(contentViewController: hostingController)
-        window.title = "InplaceAI Preferences"
+        window.title = "Retext Preferences"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.setContentSize(NSSize(width: 720, height: 640))
         window.minSize = NSSize(width: 640, height: 560)

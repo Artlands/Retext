@@ -4,13 +4,13 @@ import Foundation
 
 @MainActor
 enum AppBundleInstaller {
-    private static let bundleName = "InplaceAI"
+    private static let bundleName = "Retext"
     private static let bundleIdentifier = "com.inplaceai.desktop"
     private static let bundleSchemaVersion = "3"
     private static let sourceExecutableHashKey = "InplaceAISourceExecutableSHA256"
-    private static let fixGrammarServiceMenuTitle = "Fix Grammar with InplaceAI"
+    private static let fixGrammarServiceMenuTitle = "Fix Grammar with Retext"
     private static let fixGrammarServiceMessage = "fixGrammar"
-    private static let explainServiceMenuTitle = "Explain with InplaceAI"
+    private static let explainServiceMenuTitle = "Explain with Retext"
     private static let explainServiceMessage = "explainSelection"
     private static let servicePasteboardTypes = [
         "NSStringPboardType",
@@ -33,7 +33,7 @@ enum AppBundleInstaller {
             NSApp.terminate(nil)
             return false
         } catch {
-            NSLog("InplaceAI: failed to install helper bundle: \(error.localizedDescription)")
+            NSLog("Retext: failed to install helper bundle: \(error.localizedDescription)")
             return true
         }
     }
@@ -248,10 +248,10 @@ enum AppBundleInstaller {
             try process.run()
             process.waitUntilExit()
             if process.terminationStatus != 0 {
-                NSLog("InplaceAI: ad-hoc codesign failed with status \(process.terminationStatus)")
+                NSLog("Retext: ad-hoc codesign failed with status \(process.terminationStatus)")
             }
         } catch {
-            NSLog("InplaceAI: ad-hoc codesign failed: \(error.localizedDescription)")
+            NSLog("Retext: ad-hoc codesign failed: \(error.localizedDescription)")
         }
     }
 }

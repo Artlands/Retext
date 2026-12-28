@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Retext</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B2F77"/>
+      <stop offset="1" stop-color="#14163F"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#FFB454" stroke-width="60" d="M372 266V758M314 266H430M314 758H430"/>
+    <path stroke="#FFFFFF" stroke-width="84" d="M480 376H584a98 98 0 0 1 0 196H480M602 572L690 708"/>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
-# InplaceAI
+# Retext
 
-InplaceAI is a macOS menu bar assistant that brings Writing Tools-style edits to selected text in any app. Trigger it with `⌥⇧R` (or the menu bar command) and it captures the selected text through the Accessibility API, opens a floating tools panel, sends the selected mode to the configured model, then lets you replace the text in-place. You can also use the macOS Services/right-click action to fix selected text directly.
+Retext is a macOS menu bar assistant that brings Writing Tools-style edits to selected text in any app. Trigger it with `⌥⇧R` (or the menu bar command) and it captures the selected text through the Accessibility API, opens a floating tools panel, sends the selected mode to the configured model, then lets you replace the text in-place. You can also use the macOS Services/right-click action to fix selected text directly.
 
 ## Highlights
 - **System-wide**: works in any text field that exposes accessibility text (Mail, Notes, Outlook, etc.).
@@ -13,7 +13,7 @@ InplaceAI is a macOS menu bar assistant that brings Writing Tools-style edits to
 - macOS 13 Ventura or newer.
 - A Swift 6.2 or newer toolchain (Xcode or command-line tools).
 - An API key for your chosen provider (required for OpenAI; optional for custom/local endpoints).
-- Accessibility permission for InplaceAI (System Settings ▸ Privacy & Security ▸ Accessibility).
+- Accessibility permission for Retext (System Settings ▸ Privacy & Security ▸ Accessibility).
 
 ## Getting Started
 ```bash
@@ -23,7 +23,7 @@ swift build   # or open with `xed .` / Xcode
 swift run
 ```
 
-Opening InplaceAI shows Preferences with setup and shortcut guidance, even when the app is already running. Start at login runs quietly in the menu bar. Use **Open Accessibility Settings** to grant permission. Select your provider, add your API key, choose a model, and set your translation language pair under **Preferences** (Status bar ▸ Preferences…). The default prompt rewrites text with better grammar while preserving intent—tweak it to match your tone.
+Opening Retext shows Preferences with setup and shortcut guidance, even when the app is already running. Start at login runs quietly in the menu bar. Use **Open Accessibility Settings** to grant permission. Select your provider, add your API key, choose a model, and set your translation language pair under **Preferences** (Status bar ▸ Preferences…). The default prompt rewrites text with better grammar while preserving intent—tweak it to match your tone.
 Use a currently supported chat model (default: `gpt-5-nano`); suggested options include `gpt-5-mini`, `gpt-5.1`, `gpt-4.1-mini`, and `gpt-4.1`, or any other available chat/completions model.
 
 Model lists are scoped to the endpoint and API key. Use the refresh button to reload them; if discovery fails, Preferences shows the error and you can still enter an exact model name. Save API-key edits with **Save** or Return; other preferences save automatically.
@@ -43,10 +43,10 @@ Model lists are scoped to the endpoint and API key. Use the refresh button to re
 4. Press `⌥⇧X` or choose **Explain Selection…** from the menu bar icon to explain selected text without replacing it.
 
 ### Outlook and VS Code
-Select text in the message body or editor, press `⌥⇧R`, review the result, then choose **Replace** or press `⌘Return`. Outlook and VS Code use verified clipboard paste rather than direct Accessibility text writes. InplaceAI waits for the source editor to regain focus before replacing the selection. Keep the original text selected until you replace it; if the selection changes, use **Copy** or select the text again and retry.
+Select text in the message body or editor, press `⌥⇧R`, review the result, then choose **Replace** or press `⌘Return`. Outlook and VS Code use verified clipboard paste rather than direct Accessibility text writes. Retext waits for the source editor to regain focus before replacing the selection. Keep the original text selected until you replace it; if the selection changes, use **Copy** or select the text again and retry.
 
 ### Right-click / Services
-After launching the bundled app once, macOS exposes **Fix Grammar with InplaceAI** and **Explain with InplaceAI** in the Services menu for selected text. In many apps this appears under right-click ▸ **Services**; Fix Grammar returns replacement text directly to the source app, while Explain opens a read-only popup.
+After launching the bundled app once, macOS exposes **Fix Grammar with Retext** and **Explain with Retext** in the Services menu for selected text. In many apps this appears under right-click ▸ **Services**; Fix Grammar returns replacement text directly to the source app, while Explain opens a read-only popup.
 
 ## Architecture
 - **SwiftUI App + NSStatusItem** for lightweight menu bar residency (`InplaceAIApp`, `StatusBarController`).
@@ -62,7 +62,7 @@ After launching the bundled app once, macOS exposes **Fix Grammar with InplaceAI
 - To render the Writing Tools panel at two widths for visual review: `INPLACEAI_SNAPSHOT_DIR=/tmp swift test --filter VisualReviewTests`.
 - Manual integration checks: use Writing Tools and Explain in TextEdit and a browser; cancel a slow request; change the source selection before Replace; copy new text immediately after a paste; check permission recovery and panel placement on a second display. These require an interactive macOS session and a configured provider.
 - Use `swift build` / `swift run` for iterative development. If sandboxed environments block SwiftPM caches, point `SWIFTPM_CONFIGURATION_PATH` and `SWIFTPM_CACHE_PATH` to writable directories before building.
-- If Accessibility still reports denied after you already granted it, remove the old InplaceAI entry from System Settings and add the exact copy you are running (for example, `/Applications/InplaceAI.app`). Local ad-hoc rebuilds and multiple app copies can leave a stale grant pointing to a different build.
+- If Accessibility still reports denied after you already granted it, remove the old Retext entry from System Settings and add the exact copy you are running (for example, `/Applications/Retext.app`). Local ad-hoc rebuilds and multiple app copies can leave a stale grant pointing to a different build.
 - Accessibility APIs require a signed release/`codesign --deep -s -` build when distributing to other machines.
 - When testing text replacement, verify both AX replacement and the clipboard fallback (e.g., in apps that block AX writes such as some browsers).
 
@@ -75,12 +75,13 @@ NOTARY_PROFILE=your-notarytool-profile \  # omit to skip notarization
 ./scripts/build_dmg.sh
 ```
 Notes:
-- DMG lands in `dist/InplaceAI.dmg`; app bundle is staged in `dist/InplaceAI.app`.
+- DMG lands in `dist/Retext.dmg`; app bundle is staged in `dist/Retext.app`.
 - Default build is arm64 only; set `BUILD_ARCHS="--arch arm64 --arch x86_64"` for a universal build.
 - For testing without distribution, set `CODESIGN_ID="-"` to ad-hoc sign and skip `NOTARY_PROFILE`.
 
 ## Branding
-- A simple icon lives at `Assets/InplaceAIIcon.svg` (navy base with teal rewrite mark). Resize or export to `.icns`/`.png` as needed for macOS app and status bar assets.
+- The logo is an R whose stem is a text cursor. Sources: `Assets/RetextIcon.svg` (app icon) and `Assets/RetextStatusIcon.svg` (menu bar template). After editing, regenerate `AppIcon.icns` and `RetextStatusIcon.pdf` in `Sources/InplaceAI/Resources`.
+- Retext was previously called InplaceAI. The repository, Swift target, and bundle identifier (`com.inplaceai.desktop`) keep the old name so existing settings and API keys still load.
 
 ## Roadmap
 - Streamed suggestions for faster feedback.

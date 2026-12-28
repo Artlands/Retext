@@ -27,7 +27,7 @@ final class StatusBarController {
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
         button.image = loadStatusIcon()
-        button.toolTip = "InplaceAI — select text, then press ⌥⇧R"
+        button.toolTip = "Retext — select text, then press ⌥⇧R"
         button.imagePosition = .imageOnly
         button.imageScaling = .scaleProportionallyUpOrDown
 
@@ -56,7 +56,7 @@ final class StatusBarController {
         menu.addItem(startAtLoginItem)
         menu.addItem(.separator())
         menu.addItem(
-            withTitle: "Quit InplaceAI",
+            withTitle: "Quit Retext",
             action: #selector(quitApp),
             keyEquivalent: "q"
         ).target = self
@@ -64,7 +64,7 @@ final class StatusBarController {
     }
 
     private func loadStatusIcon() -> NSImage? {
-        if let url = Bundle.module.url(forResource: "InplaceAIIcon", withExtension: "pdf"),
+        if let url = Bundle.module.url(forResource: "RetextStatusIcon", withExtension: "pdf"),
            let image = NSImage(contentsOf: url) {
             // Use template so macOS tints it white/black for the menu bar
             image.isTemplate = true
@@ -74,7 +74,7 @@ final class StatusBarController {
 
         guard let image = NSImage(
             systemSymbolName: "text.badge.star",
-            accessibilityDescription: "InplaceAI"
+            accessibilityDescription: "Retext"
         ) else {
             return nil
         }
@@ -128,7 +128,7 @@ final class StatusBarController {
     private func openAbout() {
         statusItem.menu?.cancelTracking()
         let alert = NSAlert()
-        alert.messageText = "InplaceAI"
+        alert.messageText = "Retext"
         alert.informativeText = """
         \(appVersionString())
         Author: Artlands
@@ -186,7 +186,7 @@ final class StatusBarController {
 
     private func presentAlert(_ alert: AppAlert) {
         let panel = NSAlert()
-        panel.messageText = "InplaceAI"
+        panel.messageText = "Retext"
         panel.informativeText = alert.message
         panel.alertStyle = .warning
         switch alert {

@@ -14,7 +14,7 @@ final class TextServiceProvider: NSObject {
         guard let selectedText = pasteboard.string(forType: .string),
             selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         else {
-            error.pointee = "Select text before using InplaceAI." as NSString
+            error.pointee = "Select text before using Retext." as NSString
             return
         }
 
@@ -22,7 +22,7 @@ final class TextServiceProvider: NSObject {
         guard settings.provider != .openAI
             || settings.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         else {
-            error.pointee = "Add an OpenAI API key in InplaceAI Preferences first." as NSString
+            error.pointee = "Add an OpenAI API key in Retext Preferences first." as NSString
             return
         }
 
@@ -58,7 +58,7 @@ final class TextServiceProvider: NSObject {
         guard let selectedText = pasteboard.string(forType: .string),
             selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         else {
-            error.pointee = "Select text before using InplaceAI." as NSString
+            error.pointee = "Select text before using Retext." as NSString
             return
         }
 
@@ -66,7 +66,7 @@ final class TextServiceProvider: NSObject {
         guard settings.provider != .openAI
             || settings.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         else {
-            error.pointee = "Add an OpenAI API key in InplaceAI Preferences first." as NSString
+            error.pointee = "Add an OpenAI API key in Retext Preferences first." as NSString
             return
         }
 

@@ -39,6 +39,6 @@ final class LaunchController {
 private enum LaunchError: LocalizedError {
     case appBundleRequired
     var errorDescription: String? {
-        "Launch the installed InplaceAI app before enabling Start at login."
+        "Launch the installed Retext app before enabling Start at login."
     }
 }

@@ -342,12 +342,12 @@ final class LaunchControllerTests: XCTestCase {
     func testRegistrationUsesBundleAndCanBeRemoved() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let controller = LaunchController(directory: directory, applicationURL: URL(fileURLWithPath: "/Applications/InplaceAI.app"))
+        let controller = LaunchController(directory: directory, applicationURL: URL(fileURLWithPath: "/Applications/Retext.app"))
         try controller.setStartAtLogin(true)
         XCTAssertTrue(controller.isStartAtLogin())
         let data = try Data(contentsOf: directory.appendingPathComponent("com.inplaceai.desktop.launch.plist"))
         let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
-        XCTAssertEqual(plist["ProgramArguments"] as? [String], ["/usr/bin/open", "-g", "-a", "/Applications/InplaceAI.app", "--args", "--background"])
+        XCTAssertEqual(plist["ProgramArguments"] as? [String], ["/usr/bin/open", "-g", "-a", "/Applications/Retext.app", "--args", "--background"])
         try controller.setStartAtLogin(false)
         try controller.setStartAtLogin(false)
         XCTAssertFalse(controller.isStartAtLogin())

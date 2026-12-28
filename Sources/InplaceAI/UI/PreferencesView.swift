@@ -131,17 +131,13 @@ struct PreferencesView: View {
 
     private var hero: some View {
         HStack(alignment: .center, spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.16))
-                Image(systemName: "sparkles")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundColor(.accentColor)
-            }
-            .frame(width: 52, height: 52)
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 60, height: 60)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("InplaceAI")
+                Text("Retext")
                     .font(.system(size: 28, weight: .semibold))
                 Text("Configure the provider, prompt, and system access for inline writing help.")
                     .font(.callout)

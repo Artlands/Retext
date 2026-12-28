@@ -56,9 +56,9 @@ enum SelectionError: LocalizedError {
         case .noFocusedElement:
             return "No focused text field was detected."
         case .emptySelection:
-            return "Select some text before using InplaceAI."
+            return "Select some text before using Retext."
         case .accessibilityDenied:
-            return "InplaceAI requires Accessibility permission."
+            return "Retext requires Accessibility permission."
         case .unsupportedElement:
             return "This field does not expose text to the accessibility API."
         case .selectionChanged:

@@ -55,8 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func configureMainMenu() {
         let menu = NSMenu()
         let applicationItem = NSMenuItem()
-        let applicationMenu = NSMenu(title: "InplaceAI")
-        applicationMenu.addItem(withTitle: "About InplaceAI", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let applicationMenu = NSMenu(title: "Retext")
+        applicationMenu.addItem(withTitle: "About Retext", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         applicationMenu.addItem(.separator())
         let preferences = applicationMenu.addItem(withTitle: "Preferences…", action: #selector(showPreferences), keyEquivalent: ",")
         preferences.target = self
@@ -67,8 +67,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applicationMenu.addItem(servicesItem)
         NSApp.servicesMenu = servicesMenu
         applicationMenu.addItem(.separator())
-        applicationMenu.addItem(withTitle: "Hide InplaceAI", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        applicationMenu.addItem(withTitle: "Quit InplaceAI", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        applicationMenu.addItem(withTitle: "Hide Retext", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        applicationMenu.addItem(withTitle: "Quit Retext", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         applicationItem.submenu = applicationMenu
         menu.addItem(applicationItem)
 

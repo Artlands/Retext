@@ -1,22 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build a signed/notarized DMG for InplaceAI.
+# Build a signed/notarized DMG for Retext.
 # Environment variables:
 #   BUILD_ARCHS:  Space-delimited SwiftPM arch flags (default: "--arch arm64")
 #   CODESIGN_ID:  Developer ID Application cert name or "-" for ad-hoc (default: "-")
 #   NOTARY_PROFILE: Keychain profile for `notarytool` (optional; skips notarization if empty)
 #   DIST_DIR:     Output directory (default: dist)
-#   DMG_NAME:     DMG filename (default: InplaceAI.dmg)
+#   DMG_NAME:     DMG filename (default: Retext.dmg)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_NAME="InplaceAI"
+APP_NAME="Retext"
+TARGET_NAME="InplaceAI" # SwiftPM target; the app was renamed, the target was not
 DIST_DIR="${DIST_DIR:-dist}"
 DMG_NAME="${DMG_NAME:-${APP_NAME}.dmg}"
 BUILD_ARCHS="${BUILD_ARCHS:---arch arm64}"
 CODESIGN_ID="${CODESIGN_ID:--}"
 APP_VERSION="${APP_VERSION:-1.0}"
-ICON_SRC="${ICON_SRC:-${ROOT}/Assets/InplaceAIIcon.svg}"
+ICON_SRC="${ICON_SRC:-${ROOT}/Assets/RetextIcon.svg}"
 ICON_DST="${ICON_DST:-${ROOT}/Sources/InplaceAI/Resources/AppIcon.icns}"
 
 export SWIFTPM_CACHE_PATH="${SWIFTPM_CACHE_PATH:-${ROOT}/.build/cache}"
@@ -38,19 +39,17 @@ ensure_icns() {
     mkdir -p "$iconset"
     mkdir -p "$(dirname "$ICON_DST")"
 
-    for size in 16 32 64 128 256 512 1024; do
+    for size in 16 32 128 256 512; do
         if ! sips -s format png -z "$size" "$size" "$ICON_SRC" --out "${iconset}/icon_${size}x${size}.png" >/dev/null; then
             echo "Warning: sips could not render SVG; skipping .icns generation." >&2
             rm -rf "$tmpdir"
             return
         fi
-        if [[ "$size" -lt 1024 ]]; then
-            retina=$((size * 2))
-            if ! sips -s format png -z "$retina" "$retina" "$ICON_SRC" --out "${iconset}/icon_${size}x${size}@2x.png" >/dev/null; then
-                echo "Warning: sips could not render SVG; skipping .icns generation." >&2
-                rm -rf "$tmpdir"
-                return
-            fi
+        retina=$((size * 2))
+        if ! sips -s format png -z "$retina" "$retina" "$ICON_SRC" --out "${iconset}/icon_${size}x${size}@2x.png" >/dev/null; then
+            echo "Warning: sips could not render SVG; skipping .icns generation." >&2
+            rm -rf "$tmpdir"
+            return
         fi
     done
 
@@ -70,7 +69,7 @@ ensure_services_plist() {
     /usr/libexec/PlistBuddy -c "Add :NSServices array" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:0 dict" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSMenuItem dict" "$plist"
-    /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSMenuItem:default string Fix Grammar with InplaceAI" "$plist"
+    /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSMenuItem:default string Fix Grammar with ${APP_NAME}" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSMessage string fixGrammar" "$plist"
     # Outlast the app's 60s request timeout (macOS gives up after 30s by default).
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSTimeout string 65000" "$plist"
@@ -83,7 +82,7 @@ ensure_services_plist() {
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSReturnTypes:1 string public.utf8-plain-text" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:1 dict" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:1:NSMenuItem dict" "$plist"
-    /usr/libexec/PlistBuddy -c "Add :NSServices:1:NSMenuItem:default string Explain with InplaceAI" "$plist"
+    /usr/libexec/PlistBuddy -c "Add :NSServices:1:NSMenuItem:default string Explain with ${APP_NAME}" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:1:NSMessage string explainSelection" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:1:NSPortName string ${APP_NAME}" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:1:NSSendTypes array" "$plist"
@@ -112,7 +111,7 @@ if [[ -n "$APP_PATH" ]]; then
     echo "Staging app bundle..."
     rsync -a "$APP_PATH" "$DIST_DIR/"
 else
-    BIN_PATH="${BIN_DIR}/${APP_NAME}"
+    BIN_PATH="${BIN_DIR}/${TARGET_NAME}"
     if [[ ! -f "$BIN_PATH" ]]; then
         echo "Error: built binary not found after build." >&2
         exit 1
@@ -122,7 +121,7 @@ else
     cp "$BIN_PATH" "$STAGED_APP/Contents/MacOS/${APP_NAME}"
     chmod +x "$STAGED_APP/Contents/MacOS/${APP_NAME}"
 
-    RES_BUNDLE="$(find "$(dirname "$BIN_PATH")" -maxdepth 1 -type d -name "${APP_NAME}_${APP_NAME}.bundle" | head -n 1)"
+    RES_BUNDLE="$(find "$(dirname "$BIN_PATH")" -maxdepth 1 -type d -name "${TARGET_NAME}_${TARGET_NAME}.bundle" | head -n 1)"
     if [[ -n "$RES_BUNDLE" ]]; then
         rsync -a "$RES_BUNDLE" "$STAGED_APP/Contents/Resources/"
     fi
