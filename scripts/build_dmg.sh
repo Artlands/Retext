@@ -72,6 +72,8 @@ ensure_services_plist() {
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSMenuItem dict" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSMenuItem:default string Fix Grammar with InplaceAI" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSMessage string fixGrammar" "$plist"
+    # Outlast the app's 60s request timeout (macOS gives up after 30s by default).
+    /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSTimeout string 65000" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSPortName string ${APP_NAME}" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSSendTypes array" "$plist"
     /usr/libexec/PlistBuddy -c "Add :NSServices:0:NSSendTypes:0 string NSStringPboardType" "$plist"
@@ -187,7 +189,11 @@ fi
 
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
     echo "Submitting to notarization (profile: ${NOTARY_PROFILE})..."
-    xcrun notarytool submit "$STAGED_APP" --keychain-profile "$NOTARY_PROFILE" --wait
+    # notarytool accepts only zip, pkg, or dmg files, not a bare .app.
+    NOTARY_ZIP="${DIST_DIR}/${APP_NAME}-notarize.zip"
+    ditto -c -k --keepParent "$STAGED_APP" "$NOTARY_ZIP"
+    xcrun notarytool submit "$NOTARY_ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
+    rm -f "$NOTARY_ZIP"
     echo "Stapling notarization ticket..."
     xcrun stapler staple "$STAGED_APP"
 else

@@ -36,7 +36,7 @@ struct OpenAIService {
         }
 
         try Task.checkCancellation()
-        let rewritten = try decodeRewrittenText(from: data)
+        let rewritten = try decodeRewrittenText(from: data, replacing: tool == nil ? nil : text)
 
         return Suggestion(
             originalText: text,
@@ -104,7 +104,7 @@ struct OpenAIService {
             throw ServiceError.http(statusCode: http.statusCode, body: errorBody(from: data))
         }
 
-        let rewritten = try decodeRewrittenText(from: data)
+        let rewritten = try decodeRewrittenText(from: data, replacing: tool == nil ? nil : text)
         return Suggestion(
             originalText: text,
             rewrittenText: rewritten,
@@ -165,15 +165,27 @@ struct OpenAIService {
         return trimmed
     }
 
-    private func decodeRewrittenText(from data: Data) throws -> String {
-        let result = try JSONDecoder().decode(OpenAIResponse.self, from: data)
-        guard let rewritten = result.choices.first?.message.content.trimmingCharacters(in: .whitespacesAndNewlines),
+    /// `original` is the text being replaced, or nil for read-only results.
+    private func decodeRewrittenText(from data: Data, replacing original: String?) throws -> String {
+        let choice = try JSONDecoder().decode(OpenAIResponse.self, from: data).choices.first
+        // Replacing the selection with a cut-off result would silently delete the rest of it.
+        if original != nil, choice?.finish_reason == "length" {
+            throw ServiceError.truncated
+        }
+        guard let rewritten = choice?.message.content?.trimmingCharacters(in: .whitespacesAndNewlines),
               rewritten.isEmpty == false
         else {
             throw ServiceError.emptyModelResponse
         }
 
-        return rewritten
+        return original.map { Self.restoringOuterWhitespace(of: $0, in: rewritten) } ?? rewritten
+    }
+
+    /// Models drop surrounding whitespace; keep it so replacing a selection that ends
+    /// in a newline or space doesn't join it to the text that follows.
+    static func restoringOuterWhitespace(of original: String, in rewritten: String) -> String {
+        guard let last = original.lastIndex(where: { !$0.isWhitespace }) else { return rewritten }
+        return original.prefix(while: \.isWhitespace) + rewritten + original[original.index(after: last)...]
     }
 }
 
@@ -181,6 +193,7 @@ enum ServiceError: LocalizedError {
     case invalidResponse
     case timedOut
     case emptyModelResponse
+    case truncated
     case http(statusCode: Int, body: String)
 
     var errorDescription: String? {
@@ -191,6 +204,8 @@ enum ServiceError: LocalizedError {
             return "The model provider did not respond in time."
         case .emptyModelResponse:
             return "The model returned no content."
+        case .truncated:
+            return "The model hit its length limit before finishing. Select less text, or use a model with a larger limit."
         case .http(let statusCode, let body):
             let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty {
@@ -247,11 +262,11 @@ private struct OpenAIRequest: Encodable {
 private struct OpenAIResponse: Decodable {
     struct Choice: Decodable {
         struct Message: Decodable {
-            let role: String
-            let content: String
+            let content: String?
         }
 
         let message: Message
+        let finish_reason: String?
     }
 
     let choices: [Choice]

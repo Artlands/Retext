@@ -77,6 +77,7 @@ final class AppState: ObservableObject {
       .sink { [weak self] in
         self?.invalidateModels()
         self?.settingsStore.save(provider: $0)
+        self?.apiKey = self?.settingsStore.apiKey(for: $0) ?? ""
         // Update base URL to provider default if unchanged from previous default.
         self?.maybeResetBaseURL(for: $0)
       }
@@ -163,7 +164,7 @@ final class AppState: ObservableObject {
   func updateAPIKey(_ key: String) {
     let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
     do {
-      try settingsStore.save(apiKey: trimmed)
+      try settingsStore.save(apiKey: trimmed, for: provider)
       apiKey = trimmed
       invalidateModels()
       refreshModels()

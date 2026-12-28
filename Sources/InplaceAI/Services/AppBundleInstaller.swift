@@ -126,6 +126,8 @@ enum AppBundleInstaller {
                     </dict>
                     <key>NSMessage</key>
                     <string>\(fixGrammarServiceMessage)</string>
+                    <key>NSTimeout</key>
+                    <string>65000</string>
                     <key>NSPortName</key>
                     <string>\(bundleName)</string>
                     <key>NSSendTypes</key>

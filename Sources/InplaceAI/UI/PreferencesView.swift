@@ -283,7 +283,7 @@ struct PreferencesView: View {
                 .font(.system(.body, design: .monospaced))
                 .onSubmit { appState.updateAPIKey(apiKeyDraft) }
 
-                Text(apiKeyHelpText + " Saved securely in macOS Keychain.")
+                Text(apiKeyHelpText + " Saved separately for each provider in macOS Keychain.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

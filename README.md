@@ -6,7 +6,7 @@ InplaceAI is a macOS menu bar assistant that brings Writing Tools-style edits to
 - **System-wide**: works in any text field that exposes accessibility text (Mail, Notes, Outlook, etc.).
 - **Writing Tools panel**: choose Proofread, Rewrite, tone changes, summaries, key points, lists, translation, or your saved custom prompt without switching apps. Translation uses a configurable language pair that defaults to English and Chinese.
 - **Explanation popup**: explain selected text in a read-only floating popup, useful for PDFs, webpages, and other non-editing contexts.
-- **Configurable AI**: paste your API key once (stored securely in macOS Keychain), pick your provider and model, and fine-tune the rewrite instruction.
+- **Configurable AI**: pick your provider and model, paste an API key for each provider you use (stored separately in macOS Keychain), and fine-tune the rewrite instruction.
 - **Privacy-aware**: only the raw selection is sent to your configured provider—nothing is masked or pre-processed—so you can see exactly what leaves your machine.
 
 ## Requirements

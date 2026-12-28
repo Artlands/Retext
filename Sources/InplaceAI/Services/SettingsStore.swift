@@ -68,25 +68,17 @@ struct SettingsStore {
         static let startAtLogin = "settings.startAtLogin"
     }
 
-    private static let keychainService = "com.inplaceai.desktop"
-    private static let keychainAPIKeyAccount = "openai.apiKey"
-
     private let settingsFile: URL
-    private let keychain: KeychainStore
+    private let keychainService: String
 
-    init() {
-        let directory = FileManager.default.urls(
+    init(directory: URL? = nil, keychainService: String = "com.inplaceai.desktop") {
+        let dir = directory ?? FileManager.default.urls(
             for: .applicationSupportDirectory,
             in: .userDomainMask
-        ).first!
-        let bundle = "com.inplaceai.desktop"
-        let dir = directory.appendingPathComponent(bundle, isDirectory: true)
+        ).first!.appendingPathComponent("com.inplaceai.desktop", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         self.settingsFile = dir.appendingPathComponent("settings.json")
-        self.keychain = KeychainStore(
-            service: Self.keychainService,
-            account: Self.keychainAPIKeyAccount
-        )
+        self.keychainService = keychainService
     }
 
     private func loadDict() -> [String: String]? {
@@ -110,7 +102,7 @@ struct SettingsStore {
         let secondaryTranslationLanguage = TranslationLanguage(
             rawValue: dict?[Keys.secondaryTranslationLanguage] ?? ""
         ) ?? .chinese
-        let apiKey = loadAPIKey(migratingFrom: dict)
+        let apiKey = apiKey(for: provider)
         let startAtLogin = dict?[Keys.startAtLogin] == "true"
         return AppSettings(
             provider: provider,
@@ -124,24 +116,31 @@ struct SettingsStore {
         )
     }
 
-    /// Reads the API key from the Keychain. If a legacy plaintext value exists in
-    /// settings.json, migrates it into the Keychain and scrubs it from disk.
-    private func loadAPIKey(migratingFrom dict: [String: String]?) -> String {
-        if let keychainKey = keychain.read(), !keychainKey.isEmpty {
-            if dict?[Keys.apiKey] != nil {
-                scrubLegacyAPIKey()
-            }
-            return keychainKey
+    /// Each provider has its own key, so one provider's key is never sent to another's endpoint.
+    func apiKey(for provider: ModelProvider) -> String {
+        migrateLegacyAPIKey()
+        let saved = keychain(for: provider).read() ?? ""
+        if saved.isEmpty, provider == .openAI {
+            // Still present only if the Keychain migration failed.
+            return loadDict()?[Keys.apiKey] ?? ""
         }
+        return saved
+    }
 
-        if let legacy = dict?[Keys.apiKey], !legacy.isEmpty {
-            if (try? keychain.write(legacy)) != nil {
-                scrubLegacyAPIKey()
-            }
-            return legacy
+    private func keychain(for provider: ModelProvider) -> KeychainStore {
+        // "openai.apiKey" predates per-provider keys; keep it so existing keys still load.
+        let account = provider == .openAI ? "openai.apiKey" : "\(provider.rawValue).apiKey"
+        return KeychainStore(service: keychainService, account: account)
+    }
+
+    /// Moves a legacy plaintext key from settings.json into the Keychain, then scrubs it from disk.
+    private func migrateLegacyAPIKey() {
+        guard let legacy = loadDict()?[Keys.apiKey] else { return }
+        let keychain = keychain(for: .openAI)
+        if !legacy.isEmpty, (keychain.read() ?? "").isEmpty {
+            guard (try? keychain.write(legacy)) != nil else { return }
         }
-
-        return ""
+        scrubLegacyAPIKey()
     }
 
     private func scrubLegacyAPIKey() {
@@ -187,13 +186,14 @@ struct SettingsStore {
         save(dict)
     }
 
-    func save(apiKey: String) throws {
+    func save(apiKey: String, for provider: ModelProvider) throws {
+        let keychain = keychain(for: provider)
         if apiKey.isEmpty {
             try keychain.delete()
         } else {
             try keychain.write(apiKey)
         }
-        scrubLegacyAPIKey()
+        if provider == .openAI { scrubLegacyAPIKey() }
     }
 
     func save(startAtLogin: Bool) {

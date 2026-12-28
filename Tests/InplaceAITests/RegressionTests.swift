@@ -148,6 +148,10 @@ private final class StubProtocol: URLProtocol, @unchecked Sendable {
             body = "{\"data\":[{\"id\":\"\(url.host!)-\(key)\"},{\"id\":\"duplicate\"},{\"id\":\"duplicate\"}]}"
         } else if url.host == "empty.test" {
             body = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"  \"}}]}"
+        } else if url.host == "null.test" {
+            body = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":null}}]}"
+        } else if url.host == "truncated.test" {
+            body = "{\"choices\":[{\"message\":{\"content\":\"Revised\"},\"finish_reason\":\"length\"}]}"
         } else if url.host == "error.test" {
             status = 401
             body = "Unauthorized"
@@ -163,7 +167,7 @@ private final class StubProtocol: URLProtocol, @unchecked Sendable {
 
 @MainActor
 final class ProviderTests: XCTestCase {
-    private func session() -> URLSession {
+    fileprivate func session() -> URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubProtocol.self]
         return URLSession(configuration: config)
@@ -190,18 +194,40 @@ final class ProviderTests: XCTestCase {
         let result = try await service.rewrite(text: "original", instruction: "proofread", apiKey: "", model: "test-model", baseURL: "https://success.test/v1")
         XCTAssertEqual(result.rewrittenText, "Revised text")
         XCTAssertEqual(result.originalText, "original")
-        for host in ["empty", "error"] {
+        for host in ["empty", "null", "error"] {
             do {
                 _ = try await service.rewrite(text: "original", instruction: "proofread", apiKey: "", model: "test-model", baseURL: "https://\(host).test/v1")
                 XCTFail("Expected \(host) response to fail")
             } catch let error as ServiceError {
-                if host == "empty" {
+                if host != "error" {
                     guard case .emptyModelResponse = error else { return XCTFail("Unexpected error: \(error)") }
                 } else {
                     guard case .http(statusCode: 401, body: _) = error else { return XCTFail("Unexpected error: \(error)") }
                 }
             }
         }
+    }
+}
+
+@MainActor
+extension ProviderTests {
+    func testReplacementKeepsOuterWhitespaceAndRejectsTruncation() async throws {
+        let session = session()
+        defer { session.invalidateAndCancel() }
+        let service = OpenAIService(session: session)
+        func run(_ host: String, _ tool: WritingTool?) async throws -> String {
+            try await service.rewrite(text: "\t original \r\n", instruction: "x", apiKey: "", model: "m", baseURL: "https://\(host).test/v1", tool: tool).rewrittenText
+        }
+        let replaced = try await run("success", .proofread)
+        XCTAssertEqual(replaced, "\t Revised text \r\n")
+        let explained = try await run("success", nil)
+        XCTAssertEqual(explained, "Revised text")
+        let partial = try await run("truncated", nil)
+        XCTAssertEqual(partial, "Revised")
+        do {
+            _ = try await run("truncated", .proofread)
+            XCTFail("Expected truncated replacement to fail")
+        } catch ServiceError.truncated {}
     }
 }
 
@@ -254,6 +280,33 @@ final class RequestControllerTests: XCTestCase {
         newContinuation?.resume()
         await fulfillment(of: [newFinished], timeout: 1)
         XCTAssertFalse(controller.isRunning)
+    }
+}
+
+final class SettingsStoreTests: XCTestCase {
+    func testAPIKeysAreSeparatePerProviderAndLegacyKeyMigratesToOpenAI() throws {
+        // A throwaway Keychain service and folder; never touches the app's real settings.
+        let service = "com.inplaceai.tests." + UUID().uuidString
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(service)
+        let store = SettingsStore(directory: directory, keychainService: service)
+        defer {
+            for provider in ModelProvider.allCases { try? store.save(apiKey: "", for: provider) }
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let file = directory.appendingPathComponent("settings.json")
+        try Data(#"{"settings.apiKey":"legacy","settings.provider":"custom"}"#.utf8).write(to: file)
+
+        XCTAssertEqual(store.load().apiKey, "", "The OpenAI key must not load for a custom endpoint")
+        XCTAssertEqual(store.apiKey(for: .openAI), "legacy")
+        XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("legacy"))
+        XCTAssertEqual(KeychainStore(service: service, account: "openai.apiKey").read(), "legacy")
+
+        try store.save(apiKey: "custom-key", for: .custom)
+        XCTAssertEqual(store.load().apiKey, "custom-key")
+        XCTAssertEqual(store.apiKey(for: .local), "")
+        try store.save(apiKey: "", for: .custom)
+        XCTAssertEqual(store.apiKey(for: .custom), "")
+        XCTAssertEqual(store.apiKey(for: .openAI), "legacy")
     }
 }
 

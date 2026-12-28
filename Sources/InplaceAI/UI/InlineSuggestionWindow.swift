@@ -7,10 +7,6 @@ private final class InlineSuggestionPanel: NSPanel {
   override var canBecomeMain: Bool { true }
 }
 
-// Posted when the window should be explicitly closed (not just hidden)
-// so macOS doesn't re-show it on display reconfiguration.
-private let InlineSuggestionWindowForceCloseNotification = Notification.Name("com.inplaceai.forceCloseSuggestionWindow")
-
 @MainActor
 final class InlineSuggestionWindow: NSObject {
   enum Action {
@@ -49,64 +45,7 @@ final class InlineSuggestionWindow: NSObject {
       dismissAction: { [weak self] in self?.handle(action: .dismiss) }
     )
 
-    let hostingView = NSHostingView(rootView: contentView)
-    hostingView.translatesAutoresizingMaskIntoConstraints = false
-
-    let window =
-      window
-      ?? InlineSuggestionPanel(
-        contentRect: CGRect(origin: .zero, size: CGSize(width: 360, height: 180)),
-        styleMask: [.borderless],
-        backing: .buffered,
-        defer: false
-      )
-
-    window.contentView = hostingView
-    window.isReleasedWhenClosed = false
-    window.backgroundColor = .clear
-    window.isOpaque = false
-    window.level = .statusBar
-    window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-    window.animationBehavior = .none
-    window.ignoresMouseEvents = false
-    window.hidesOnDeactivate = false
-    window.canHide = false
-    window.hasShadow = false
-    window.styleMask.insert(.resizable)
-    window.delegate = self
-    // We handle dragging manually to avoid AppKit's built-in move logic fighting our gesture and causing flicker.
-    window.isMovableByWindowBackground = false
-    self.window = window
-
-    let availableWidth = (window.screen ?? NSScreen.main)?.visibleFrame.width ?? 800
-    let widthLimit = max(320, availableWidth - 32)
-    hostingView.widthAnchor.constraint(lessThanOrEqualToConstant: widthLimit).isActive = true
-    hostingView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-
-    attachDragRecognizer(to: hostingView, window: window)
-    hostingView.layoutSubtreeIfNeeded()
-
-    let fittingSize = hostingView.fittingSize
-    let targetSize: CGSize
-    if let lastSize {
-      targetSize = CGSize(
-        width: max(minBubbleWidth, min(lastSize.width, widthLimit)),
-        height: max(fittingSize.height, lastSize.height)
-      )
-    } else {
-      targetSize = fittingSize
-    }
-
-    window.minSize = CGSize(
-      width: max(minBubbleWidth, fittingSize.width * 0.75),
-      height: max(180, fittingSize.height * 0.8)
-    )
-    window.setContentSize(targetSize)
-    positionWindow(window, anchor: anchor)
-    NSApp.activate(ignoringOtherApps: true)
-    window.makeKeyAndOrderFront(nil)
-    startMonitoringEvents()
-    startObservingDisplayChanges()
+    presentContentView(contentView, anchor: anchor)
   }
 
   func presentExplanation(
@@ -143,6 +82,7 @@ final class InlineSuggestionWindow: NSObject {
     lastConvertedAnchor = nil
     lastOrigin = nil
     lastSize = nil
+    isDragging = false
     if notify {
       actionHandler?(.dismiss)
     }
@@ -177,7 +117,8 @@ final class InlineSuggestionWindow: NSObject {
     window.isReleasedWhenClosed = false
     window.backgroundColor = .clear
     window.isOpaque = false
-    window.level = .statusBar
+    // Stay below modal alerts, which would otherwise open hidden behind the panel.
+    window.level = .floating
     window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     window.animationBehavior = .none
     window.ignoresMouseEvents = false
@@ -223,7 +164,6 @@ final class InlineSuggestionWindow: NSObject {
 
   private func positionWindow(_ window: NSWindow, anchor: CGRect?) {
     let anchorRect = anchor ?? lastAnchor
-    if isDragging { return }
     let screen = anchorRect.flatMap(screenForAXRect) ?? window.screen ?? NSScreen.main
     let convertedAnchor = anchorRect.map { convertAXRectToCocoa($0) } ?? lastConvertedAnchor
     let target = convertedAnchor.map { CGPoint(x: $0.midX, y: $0.maxY) } ?? NSEvent.mouseLocation
@@ -257,7 +197,9 @@ final class InlineSuggestionWindow: NSObject {
       matching: [.keyDown],
       handler: { [weak self] event in
         guard let self else { return event }
-        if event.keyCode == 53 {  // Escape
+        // Leave Escape to alerts, other windows, and input methods cancelling a composition.
+        let isComposing = (window?.firstResponder as? NSTextInputClient)?.hasMarkedText() ?? false
+        if event.keyCode == 53, event.window === window, !isComposing {  // Escape
           dismiss(notify: true)
           return nil
         }
@@ -342,6 +284,11 @@ final class InlineSuggestionWindow: NSObject {
   private func attachDragRecognizer(to view: NSView, window: NSWindow) {
     if let existing = dragRecognizer {
       existing.view?.removeGestureRecognizer(existing)
+    }
+    // Replacing the content mid-drag drops the gesture's end event; keep the dragged position.
+    if isDragging {
+      lastOrigin = window.frame.origin
+      isDragging = false
     }
 
     let recognizer = NSPanGestureRecognizer(target: self, action: #selector(handleDragGesture(_:)))

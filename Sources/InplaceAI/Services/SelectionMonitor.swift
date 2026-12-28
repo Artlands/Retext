@@ -62,29 +62,16 @@ final class SelectionMonitor {
     let element = try? focusedElement()
 
     for _ in 0..<3 {
-      if let element,
-        let selection = try captureSelectionViaClipboard(focusedElement: element),
-        selection.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-      {
-        let sourceBundleIdentifier = bundleIdentifier(for: element)
-        let frame = selection.range.flatMap { boundsForRange($0, in: element) } ?? frameForElement(element)
+      // Returns nil unless non-blank text was copied.
+      if let selection = try captureSelectionViaClipboard(focusedElement: element) {
+        let frame = element.flatMap { element in
+          selection.range.flatMap { boundsForRange($0, in: element) } ?? frameForElement(element)
+        }
         return TextSelection(
           text: selection.text,
           frame: frame,
           element: element,
           selectedRange: selection.range,
-          sourceBundleIdentifier: sourceBundleIdentifier
-        )
-      }
-
-      if let copied = try captureSelectionViaClipboard(focusedElement: element)?.text,
-        copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-      {
-        return TextSelection(
-          text: copied,
-          frame: nil,
-          element: element,
-          selectedRange: nil,
           sourceBundleIdentifier: element.flatMap(bundleIdentifier(for:))
         )
       }
@@ -233,7 +220,9 @@ final class SelectionMonitor {
     let appElement = AXUIElementCreateApplication(app.processIdentifier)
     let sourceBundleIdentifier = app.bundleIdentifier
 
-    if let selection = selectedTextAndFrameInDescendants(of: appElement, maxDepth: 8) {
+    if let selection = selectedTextAndFrameInDescendants(
+      of: appElement, maxDepth: 8, deadline: Date().addingTimeInterval(2)
+    ) {
       return TextSelection(
         text: selection.text,
         frame: selection.frame,
@@ -248,8 +237,11 @@ final class SelectionMonitor {
 
   private func selectedTextAndFrameInDescendants(
     of element: AXUIElement,
-    maxDepth: Int
+    maxDepth: Int,
+    deadline: Date
   ) -> (text: String, frame: CGRect?, element: AXUIElement, range: CFRange?)? {
+    // Large accessibility trees can hold thousands of nodes; don't hang the app walking them.
+    guard Date() < deadline else { return nil }
     if let selection = try? selectedTextAndRange(for: element),
       selection.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     {
@@ -267,7 +259,8 @@ final class SelectionMonitor {
       if CFGetTypeID(value) == AXUIElementGetTypeID(),
         let selection = selectedTextAndFrameInDescendants(
           of: value as! AXUIElement,
-          maxDepth: maxDepth - 1
+          maxDepth: maxDepth - 1,
+          deadline: deadline
         )
       {
         return selection
@@ -275,7 +268,9 @@ final class SelectionMonitor {
 
       if let children = value as? [AXUIElement] {
         for child in children.prefix(80) {
-          if let selection = selectedTextAndFrameInDescendants(of: child, maxDepth: maxDepth - 1) {
+          if let selection = selectedTextAndFrameInDescendants(
+            of: child, maxDepth: maxDepth - 1, deadline: deadline
+          ) {
             return selection
           }
         }
