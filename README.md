@@ -6,6 +6,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-13%2B-35383d?logo=apple&amp;logoColor=white" alt="macOS 13 or later">
   <img src="https://img.shields.io/badge/Swift-6.2%2B-e85535?logo=swift&amp;logoColor=white" alt="Swift 6.2 or later">
+  <a href="https://github.com/Artlands/Retext/releases/latest"><img src="https://img.shields.io/github/v/release/Artlands/Retext?color=35383d&amp;logo=github&amp;logoColor=white" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-087C60" alt="MIT License"></a>
 </p>
 <p align="center">
   <a href="https://github.com/sponsors/Artlands"><img src="https://img.shields.io/badge/Sponsor-Artlands-bf3978?logo=githubsponsors&amp;logoColor=white" alt="Sponsor Artlands"></a>
@@ -35,22 +37,6 @@ Retext runs on Apple silicon and Intel Macs with **macOS 13 Ventura or later**.
 
 The [release notes](https://github.com/Artlands/Retext/releases/tag/v0.1.0)
 include the SHA-256 checksum.
-
-<details>
-<summary>Build from source with Swift 6.2 or later</summary>
-
-Install Xcode or the Xcode Command Line Tools, then run these commands in
-Terminal.
-
-```sh
-git clone https://github.com/Artlands/Retext.git
-cd Retext
-swift run
-```
-
-The first run installs `~/Applications/Retext.app` and opens it.
-
-</details>
 
 ### Set up Retext
 
@@ -122,5 +108,26 @@ If Retext helps you write, you can support development through
 
 ## Development
 
+<details>
+<summary>Build from source with Swift 6.2 or later</summary>
+
+Install Xcode or the Xcode Command Line Tools, then run these commands in
+Terminal.
+
+```sh
+git clone https://github.com/Artlands/Retext.git
+cd Retext
+swift test
+swift run
+```
+
+The first launch with `swift run` installs `~/Applications/Retext.app` and opens it.
+
+</details>
+
 See the [developer guide](docs/DEVELOPMENT.md) for the app architecture,
 regression tests, panel screenshots, and DMG packaging.
+
+## License
+
+[MIT License](LICENSE) · Copyright © 2026 Artlands
