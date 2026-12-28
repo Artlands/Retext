@@ -1,3 +1,4 @@
+import Carbon
 import Foundation
 import XCTest
 @testable import InplaceAI
@@ -280,6 +281,33 @@ final class RequestControllerTests: XCTestCase {
         newContinuation?.resume()
         await fulfillment(of: [newFinished], timeout: 1)
         XCTAssertFalse(controller.isRunning)
+    }
+}
+
+final class CopyPasteTests: XCTestCase {
+    func testDetectsEditorCopyWithoutASelection() {
+        func blob(_ json: String) -> Data { Data([9, 0, 0]) + json.data(using: .utf16LittleEndian)! }
+        XCTAssertTrue(ReplacementSafety.isEmptySelectionCopy(blob(#"{"version":1,"isFromEmptySelection":true,"mode":"swift"}"#)))
+        XCTAssertFalse(ReplacementSafety.isEmptySelectionCopy(blob(#"{"version":1,"isFromEmptySelection":false}"#)))
+        XCTAssertFalse(ReplacementSafety.isEmptySelectionCopy(nil))
+    }
+
+    @MainActor
+    func testShortcutKeysFollowTheKeyboardLayout() throws {
+        // kVK codes are US positions: Dvorak types C on the US "I" key and V on the US "." key.
+        let expected: [(id: String, c: Int, v: Int)] = [
+            ("US", kVK_ANSI_C, kVK_ANSI_V),
+            ("Dvorak", kVK_ANSI_I, kVK_ANSI_Period),
+            ("DVORAK-QWERTYCMD", kVK_ANSI_C, kVK_ANSI_V),
+            ("Russian", kVK_ANSI_C, kVK_ANSI_V)
+        ]
+        for layout in expected {
+            let filter = [kTISPropertyInputSourceID as String: "com.apple.keylayout." + layout.id] as CFDictionary
+            let sources = TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource]
+            let source = try XCTUnwrap(sources?.first, layout.id)
+            XCTAssertEqual(KeyboardLayout.keyCode(for: "c", in: source).map(Int.init), layout.c, layout.id)
+            XCTAssertEqual(KeyboardLayout.keyCode(for: "v", in: source).map(Int.init), layout.v, layout.id)
+        }
     }
 }
 

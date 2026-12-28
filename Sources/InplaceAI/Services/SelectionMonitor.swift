@@ -168,7 +168,7 @@ final class SelectionMonitor {
     // Web editors retain their DOM selection across activation. Do not rewrite
     // their AX range: verify the actual selection through the editor's Copy command.
     guard let focused = try? focusedElement(), CFEqual(focused, element),
-          let copied = try captureSelectionViaClipboard(focusedElement: element)?.text,
+          let copied = (try? captureSelectionViaClipboard(focusedElement: element))?.text,
           selectionTextMatches(copied, selection.text),
           let stillFocused = try? focusedElement(), CFEqual(stillFocused, element) else {
       throw SelectionError.selectionChanged
@@ -409,7 +409,11 @@ final class SelectionMonitor {
       return nil
     }
 
+    let copiedWithoutSelection = ReplacementSafety.isEmptySelectionCopy(
+      pasteboard.data(forType: NSPasteboard.PasteboardType("org.chromium.web-custom-data"))
+    )
     restorePasteboard(pasteboard, items: existingItems)
+    if copiedWithoutSelection { throw SelectionError.emptySelection }
 
     return (copied, focusedElement.flatMap { selectedTextRange(for: $0) })
   }

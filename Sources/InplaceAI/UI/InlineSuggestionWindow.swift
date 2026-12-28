@@ -15,6 +15,9 @@ final class InlineSuggestionWindow: NSObject {
     case runTool(WritingTool)
   }
 
+  /// True while the user is working in the panel rather than in another app.
+  var isKey: Bool { window?.isKeyWindow ?? false }
+
   private let minBubbleWidth: CGFloat = 460
   private var window: InlineSuggestionPanel?
   private var eventMonitors: [Any] = []

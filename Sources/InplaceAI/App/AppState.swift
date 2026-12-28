@@ -115,10 +115,13 @@ final class AppState: ObservableObject {
   }
 
   func triggerRewrite() {
+    // The shortcut acts on other apps; don't discard the result being reviewed.
+    guard !suggestionWindow.isKey else { return }
     startWritingTools(with: .proofread)
   }
 
   func triggerExplain() {
+    guard !suggestionWindow.isKey else { return }
     guard canRunSelectionAction() else { return }
 
     beginRequest {
@@ -235,6 +238,7 @@ final class AppState: ObservableObject {
 
   private func captureSelectionAndRun(_ tool: WritingTool) async {
     suggestionWindow.dismiss()
+    suggestion = nil
 
     do {
       let selection = try selectionMonitor.captureSelection()
@@ -257,6 +261,7 @@ final class AppState: ObservableObject {
 
   private func captureSelectionAndExplain() async {
     suggestionWindow.dismiss()
+    suggestion = nil
 
     do {
       let selection = try selectionMonitor.captureSelectionForReading()
@@ -317,25 +322,34 @@ final class AppState: ObservableObject {
 
       try Task.checkCancellation()
       self.suggestion = suggestion
-      suggestionWindow.present(
-        suggestion: suggestion,
-        anchor: selection.frame,
-        isProcessing: false
-      ) { [weak self] action in
-        guard let self else { return }
-        switch action {
-        case .accept(let text):
-          self.applySuggestion(suggestion, overrideText: text)
-        case .dismiss:
-          self.cancelRequest()
-        case .runTool(let tool):
-          self.runWritingTool(tool)
-        }
-      }
+      presentResult(suggestion, for: selection)
     } catch {
       guard !Task.isCancelled else { return }
       alert = .network(error.localizedDescription)
-      suggestionWindow.dismiss()
+      // A failed retry or tool change goes back to the previous result.
+      if let previous = suggestion {
+        presentResult(previous, for: selection)
+      } else {
+        suggestionWindow.dismiss()
+      }
+    }
+  }
+
+  private func presentResult(_ suggestion: Suggestion, for selection: TextSelection) {
+    suggestionWindow.present(
+      suggestion: suggestion,
+      anchor: selection.frame,
+      isProcessing: false
+    ) { [weak self] action in
+      guard let self else { return }
+      switch action {
+      case .accept(let text):
+        self.applySuggestion(suggestion, overrideText: text)
+      case .dismiss:
+        self.cancelRequest()
+      case .runTool(let tool):
+        self.runWritingTool(tool)
+      }
     }
   }
 
